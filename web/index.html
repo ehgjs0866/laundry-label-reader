@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>세탁 라벨 읽기</title>
+<link rel="icon" href="/icon-192.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0b6680">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #eef3f5; color: #17323d; font: 16px/1.6 "Malgun Gothic", "Noto Sans KR", sans-serif; word-break: keep-all; }
+  main { max-width: 640px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 26px; margin: 0 0 12px; }
+  h2 { font-size: 17px; margin: 0 0 10px; }
+  section { background: #fff; border-radius: 10px; padding: 20px; margin-top: 16px; }
+  .notice, #warning { background: #fff3d1; color: #5c4300; border-radius: 8px; padding: 10px 14px; margin: 0; }
+  label { display: block; font-weight: bold; margin: 14px 0 6px; }
+  label[for="photo"], .camera { margin-top: 0; }
+  input, select { width: 100%; font: inherit; padding: 9px; border: 1px solid #9db0b8; border-radius: 6px; background: #fff; }
+  .camera { display: none; margin-bottom: 14px; padding: 14px; text-align: center; color: #fff; background: #17323d; border-radius: 6px; cursor: pointer; }
+  .camera:focus-within { outline: 3px solid #6db7cc; }
+  .camera input { position: absolute; width: 1px; height: 1px; padding: 0; opacity: 0; }
+  @media (pointer: coarse) { .camera { display: block; } }
+  #preview { display: block; max-width: 100%; max-height: 260px; margin-top: 12px; border-radius: 6px; }
+  button { width: 100%; margin-top: 18px; padding: 12px; font: inherit; font-weight: bold; color: #fff; background: #0b6680; border: 0; border-radius: 6px; cursor: pointer; }
+  button:disabled { background: #6f858e; cursor: default; }
+  #error { color: #a82313; margin: 12px 0 0; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid #dfe7ea; }
+  li:first-child { border-top: 0; }
+  li img, li .noicon { flex: 0 0 52px; width: 52px; height: 52px; }
+  li .noicon { border: 2px dashed #b98a4a; border-radius: 6px; text-align: center; font-size: 24px; line-height: 48px; }
+  li span { display: block; font-size: 14px; color: #4d656f; }
+  summary { cursor: pointer; font-weight: bold; }
+  details ul { margin-top: 12px; }
+  li.unknown { color: #8a4b00; }
+  #guide { font-size: 18px; margin: 0; }
+  #warning { margin-top: 14px; }
+  #log { margin: 0; max-height: 320px; overflow: auto; font: 13px/1.6 Consolas, "Malgun Gothic", monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+  #log .bad { color: #a82313; font-weight: bold; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>세탁 라벨 읽기</h1>
+  <p class="notice" id="mock" hidden>API 키가 없어 mock으로 동작합니다. 사진을 실제로 읽지 않고, 아래에서 고른 예시 결과를 보여줍니다. 키는 .env 파일에 넣으면 됩니다.</p>
+
+  <section>
+    <form id="form">
+      <label class="camera">카메라로 라벨 찍기<input id="camera" type="file" accept="image/*" capture="environment"></label>
+      <label for="photo">라벨 사진 고르기</label>
+      <input id="photo" type="file" accept="image/*" required>
+      <img id="preview" alt="선택한 라벨 사진" hidden>
+      <div id="sampleBox" hidden>
+        <label for="sample">예시 결과</label>
+        <select id="sample"></select>
+      </div>
+      <button id="submit">세탁법 보기</button>
+      <p id="error" role="alert" hidden></p>
+    </form>
+  </section>
+
+  <section id="logBox" hidden>
+    <h2>진행 로그</h2>
+    <div id="log" role="log"></div>
+  </section>
+
+  <div id="result" aria-live="polite" hidden>
+    <section>
+      <h2>라벨에서 분리한 기호</h2>
+      <ul id="labels"></ul>
+    </section>
+    <section>
+      <h2>세탁법</h2>
+      <p id="guide"></p>
+      <p id="warning" hidden></p>
+    </section>
+  </div>
+
+  <section>
+    <details>
+      <summary>라벨 DB 전체 보기 (<span id="count">0</span>개)</summary>
+      <ul id="all"></ul>
+    </details>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let previewUrl;
+
+function showError(text) {
+  $("error").textContent = text;
+  $("error").hidden = !text;
+}
+
+function addLog(text) {
+  const line = document.createElement("div");
+  line.textContent = text;
+  if (/오류|실패|중단|못함/.test(text)) line.className = "bad";
+  $("log").append(line);
+  $("log").scrollTop = $("log").scrollHeight;
+}
+
+function now() {
+  return new Date().toTimeString().slice(0, 8);
+}
+
+function addRow(list, category, name, image) {
+  const li = document.createElement("li");
+  let icon;
+  if (image) {
+    icon = document.createElement("img");
+    icon.src = "/" + image;
+    icon.alt = "";
+    icon.loading = "lazy";
+  } else {
+    icon = document.createElement("div");
+    icon.className = "noicon";
+    icon.textContent = "?";
+    li.className = "unknown";
+  }
+  const text = document.createElement("div");
+  const span = document.createElement("span");
+  span.textContent = category;
+  text.append(span, name);
+  li.append(icon, text);
+  list.append(li);
+}
+
+fetch("/api/labels").then(r => r.json()).then(labels => {
+  $("count").textContent = labels.length;
+  for (const l of labels) addRow($("all"), `${l.code} · ${l.category_name}`, l.name, l.image);
+}).catch(() => showError("라벨 DB를 읽지 못했습니다. build_db.py를 실행한 뒤 새로고침하세요."));
+
+fetch("/api/config").then(r => r.json()).then(config => {
+  $("mock").hidden = $("sampleBox").hidden = !config.mock;
+  for (const s of config.samples) $("sample").add(new Option(s.name, s.id));
+}).catch(() => showError("서버에 연결할 수 없습니다. 실행 창이 켜져 있는지 확인하세요."));
+
+// 카메라로 찍은 사진을 사진 고르기 칸에 넣어 같은 흐름으로 처리한다.
+$("camera").addEventListener("change", () => {
+  const file = $("camera").files[0];
+  if (!file) return;
+  const copy = new DataTransfer();  // 목록을 그대로 넘기면 아래에서 비울 때 함께 비워진다.
+  copy.items.add(file);
+  $("photo").files = copy.files;
+  $("photo").dispatchEvent(new Event("change"));
+  $("camera").value = "";
+});
+
+$("photo").addEventListener("change", () => {
+  if (previewUrl) URL.revokeObjectURL(previewUrl);
+  const file = $("photo").files[0];
+  $("preview").hidden = !file;
+  $("result").hidden = true;
+  if (file) $("preview").src = previewUrl = URL.createObjectURL(file);
+});
+
+// 휴대폰 사진은 크므로 긴 변을 2048px로 줄여 보낸다.
+async function shrink(file) {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 2048 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  const context = canvas.getContext("2d");
+  context.fillStyle = "#fff";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.92));
+}
+
+// 서버가 한 줄씩 보내는 로그를 바로 보여주고, 마지막 결과를 돌려준다.
+async function analyze(photo) {
+  const response = await fetch("/api/analyze?sample=" + encodeURIComponent($("sample").value), {
+    method: "POST",
+    body: photo,
+  });
+  if (!response.ok) return response.json();
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let rest = "", last = null;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    const lines = (rest + value).split("\n");
+    rest = lines.pop();
+    for (const line of lines) {
+      const data = JSON.parse(line);
+      if (data.log !== undefined) addLog(data.log);
+      else last = data;
+    }
+  }
+  return last || { error: "서버 연결이 중간에 끊겼습니다. 실행 창을 확인하세요." };
+}
+
+function showResult(data) {
+  $("labels").replaceChildren();
+  for (const l of data.matched) addRow($("labels"), `${l.code} · ${l.category_name}`, l.name, l.image);
+  for (const _ of data.unknown) addRow($("labels"), "확인 필요", "읽지 못한 기호");
+  $("guide").textContent = data.guide || "안내할 세탁법이 없습니다.";
+  $("warning").textContent = data.warning;
+  $("warning").hidden = !data.warning;
+  $("result").hidden = false;
+}
+
+$("form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const file = $("photo").files[0];
+  showError("");
+  $("result").hidden = true;
+  $("log").replaceChildren();
+  $("logBox").hidden = false;
+  $("submit").disabled = true;
+  const start = Date.now();
+  const tick = () => {
+    $("submit").textContent = `라벨을 읽는 중... ${Math.floor((Date.now() - start) / 1000)}초`;
+  };
+  tick();
+  const timer = setInterval(tick, 1000);
+  let failure = "이 사진은 열 수 없습니다. JPG나 PNG로 바꿔서 올려주세요.";
+  try {
+    addLog(`${now()} 사진 선택: ${file.name} (${Math.round(file.size / 1024)}KB)`);
+    const photo = await shrink(file);
+    addLog(`${now()} 사진 크기 조정: ${Math.round(photo.size / 1024)}KB, 서버로 전송`);
+    failure = "서버에 연결할 수 없습니다. 실행 창이 켜져 있는지 확인하세요.";
+    const data = await analyze(photo);
+    if (data.error) showError(data.error);
+    else showResult(data.result);
+  } catch (error) {
+    addLog(`${now()} 화면 쪽 오류: ${error}`);
+    showError(failure);
+  } finally {
+    clearInterval(timer);
+    $("submit").disabled = false;
+    $("submit").textContent = "세탁법 보기";
+  }
+});
+</script>
+</body>
+</html>
