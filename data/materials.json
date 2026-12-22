@@ -1,0 +1,433 @@
+{
+  "note": "재질별 일반적인 관리법이다. 같은 재질도 염색, 가공, 부자재에 따라 다르므로 옷 안쪽 라벨이 우선한다.",
+  "blend_rule": "여러 재질이 섞인 옷은 그중 가장 까다로운 재질의 세탁법을 따르세요.",
+  "sources": {
+    "uga": {
+      "title": "Understand Your Fibers (UGA Cooperative Extension)",
+      "url": "https://site.extension.uga.edu/textiles/textile-basics/understand-your-fibers"
+    },
+    "fabriclink": {
+      "title": "Fiber / Fabric Care (FabricLink)",
+      "url": "https://www.fabriclink.com/university/gencare.cfm"
+    },
+    "sidae": {
+      "title": "동물성·반합성 섬유 세탁법 (시대)",
+      "url": "https://www.sidae.com/article/2014111317408071655"
+    },
+    "gq": {
+      "title": "소재별 겨울 목도리 관리법 (GQ Korea)",
+      "url": "https://www.gqkorea.co.kr/2024/12/02/%ea%b9%a8%eb%81%97%ed%95%98%ea%b2%8c-%ec%98%a4%eb%9e%98-%ec%9e%85%ec%9e%90-%ec%86%8c%ec%9e%ac%eb%b3%84-%ea%b2%a8%ec%9a%b8-%eb%aa%a9%eb%8f%84%eb%a6%ac-%ea%b4%80%eb%a6%ac%eb%b2%95/"
+    },
+    "musinsa": {
+      "title": "소재별 세탁 및 관리법 (무신사)",
+      "url": "https://www.musinsa.com/cms/micro/view/13954"
+    },
+    "esquire": {
+      "title": "겨울옷 소재별 관리법 (Esquire Korea)",
+      "url": "https://www.esquirekorea.co.kr/article/1912703"
+    },
+    "allure": {
+      "title": "소재별 여름옷 관리법 (Allure Korea)",
+      "url": "https://www.allurekorea.com/?p=269881"
+    },
+    "blanc": {
+      "title": "섬유별 세탁 가이드 (블랑101)",
+      "url": "https://docs.channel.io/blanc101/ko/articles/%EB%B8%94%EB%9E%91101-%EC%84%AC%EC%9C%A0%EB%B3%84-%EC%84%B8%ED%83%81-%EA%B0%80%EC%9D%B4%EB%93%9C--226ad9fe"
+    },
+    "gh": {
+      "title": "Cleaning Guide to Fibers and Fabrics (Good Housekeeping)",
+      "url": "https://abcnews.go.com/GMA/Home/good-housekeepings-stain-rescue/story?id=3078885"
+    }
+  },
+  "materials": [
+    {
+      "id": "cotton",
+      "name": "면",
+      "group": "천연 섬유",
+      "difficulty": "쉬움",
+      "labels": [
+        "면",
+        "COTTON",
+        "CO"
+      ],
+      "wash": "세탁기로 빨 수 있습니다. 흰 면은 높은 온도도 견디지만, 색이 있는 옷은 미지근한 물로 뒤집어 빠는 것이 좋습니다.",
+      "bleach": "흰 옷은 염소계 표백제를 쓸 수 있고, 색 있는 옷은 색깔 옷용(산소계) 표백제를 쓰세요.",
+      "dry": "건조기를 쓸 수 있지만 줄어들 수 있으니 약한 열로 하세요.",
+      "iron": "높은 온도로 다릴 수 있습니다.",
+      "professional": "보통 필요 없습니다.",
+      "cautions": [
+        "처음 몇 번 빨 때 조금 줄어들 수 있습니다.",
+        "청바지처럼 진한 색 옷과 같이 빨면 물이 들 수 있습니다."
+      ],
+      "sources": [
+        "fabriclink",
+        "uga",
+        "allure",
+        "gq"
+      ]
+    },
+    {
+      "id": "linen",
+      "name": "린넨(마)",
+      "group": "천연 섬유",
+      "difficulty": "보통",
+      "labels": [
+        "마",
+        "린넨",
+        "LINEN",
+        "LI",
+        "FLAX"
+      ],
+      "wash": "물세탁이 되는 린넨은 중성세제로 약하게 빠세요. 드라이클리닝만 되는 제품도 있어 라벨 확인이 필요합니다.",
+      "bleach": "색 있는 옷에는 염소계 표백제를 쓰지 마세요.",
+      "dry": "세게 탈수하지 말고 가볍게 짠 뒤 털어서 말리세요.",
+      "iron": "높은 온도로, 약간 젖은 상태에서 다리면 잘 펴집니다.",
+      "professional": "라벨에 드라이클리닝이 적혀 있으면 세탁소에 맡기세요.",
+      "cautions": [
+        "구김이 쉽게 생기고, 날카롭게 접힌 자국은 섬유를 약하게 만듭니다.",
+        "습기에 약하니 완전히 말린 뒤 보관하세요."
+      ],
+      "sources": [
+        "fabriclink",
+        "uga",
+        "allure"
+      ]
+    },
+    {
+      "id": "wool",
+      "name": "울(모)",
+      "group": "천연 섬유",
+      "difficulty": "까다로움",
+      "labels": [
+        "모",
+        "울",
+        "양모",
+        "WOOL",
+        "WO",
+        "WV"
+      ],
+      "wash": "대부분 드라이클리닝이 권장됩니다. 물세탁이 되는 제품은 30℃ 정도 미지근한 물에 중성세제(울 샴푸)를 풀어 눌러 빨거나, 세탁망에 넣어 울 코스로 빠세요.",
+      "bleach": "염소계 표백제를 쓰지 마세요.",
+      "dry": "비틀어 짜지 말고, 니트는 평평하게 뉘어 그늘에서 말리세요. 건조기는 쓰지 마세요.",
+      "iron": "스팀으로, 뒷면에 천을 덮고 다리세요. 마른 상태로 직접 다리지 마세요.",
+      "professional": "한 철에 한 번이나 얼룩이 생겼을 때, 보관 전에 드라이클리닝을 맡기면 좋습니다.",
+      "cautions": [
+        "뜨거운 물, 열, 마찰에 줄어들고 펠트처럼 뭉칩니다.",
+        "자주 빨기보다 입은 뒤 솔질하고 통풍시켜 관리하세요."
+      ],
+      "sources": [
+        "uga",
+        "fabriclink",
+        "gq",
+        "sidae",
+        "esquire"
+      ]
+    },
+    {
+      "id": "cashmere",
+      "name": "캐시미어·알파카·앙고라",
+      "group": "천연 섬유",
+      "difficulty": "까다로움",
+      "labels": [
+        "캐시미어",
+        "알파카",
+        "앙고라",
+        "모헤어",
+        "CASHMERE",
+        "WS",
+        "ALPACA",
+        "ANGORA",
+        "MOHAIR"
+      ],
+      "wash": "드라이클리닝을 권장합니다. 손세탁한다면 미지근한 물에 울 샴푸를 조금 풀고, 문지르지 말고 눌러 빤 뒤 깨끗한 미지근한 물로 헹구세요.",
+      "bleach": "표백제를 쓰지 마세요.",
+      "dry": "짜거나 비틀지 말고 수건에 말아 물기를 뺀 뒤 평평하게 펼쳐 그늘에서 말리세요.",
+      "iron": "필요하면 스팀으로 천을 덮고 아주 약하게 다리세요.",
+      "professional": "드라이클리닝을 권장합니다.",
+      "cautions": [
+        "울보다 약해 마찰과 높은 온도에 쉽게 상합니다.",
+        "옷걸이에 걸면 늘어날 수 있어 접어서 보관하세요.",
+        "다른 옷과 같이 빨면 보풀이 옮을 수 있어 따로 빠세요."
+      ],
+      "sources": [
+        "gq",
+        "sidae",
+        "esquire"
+      ]
+    },
+    {
+      "id": "silk",
+      "name": "실크(견)",
+      "group": "천연 섬유",
+      "difficulty": "까다로움",
+      "labels": [
+        "견",
+        "실크",
+        "SILK",
+        "SE"
+      ],
+      "wash": "드라이클리닝을 권장합니다. 라벨에 물세탁이 된다고 적힌 제품만 미지근한 물에 중성세제로 조심스럽게 손세탁하세요.",
+      "bleach": "염소계 표백제를 절대 쓰지 마세요.",
+      "dry": "비틀지 말고 그늘에서 말리세요. 햇빛과 땀에 약합니다.",
+      "iron": "낮은 온도로, 천을 덮고 다리세요. 높은 온도에서는 누렇게 변합니다.",
+      "professional": "드라이클리닝을 권장합니다.",
+      "cautions": [
+        "젖으면 약해집니다.",
+        "염색에 따라 물이 빠질 수 있어 안 보이는 곳에 먼저 시험해 보세요."
+      ],
+      "sources": [
+        "uga",
+        "fabriclink",
+        "gq"
+      ]
+    },
+    {
+      "id": "rayon",
+      "name": "레이온(비스코스·인견)",
+      "group": "재생 섬유",
+      "difficulty": "까다로움",
+      "labels": [
+        "레이온",
+        "비스코스",
+        "인견",
+        "RAYON",
+        "VISCOSE",
+        "CV",
+        "VI"
+      ],
+      "wash": "드라이클리닝을 권장하는 제품이 많습니다. 물세탁이 되는 제품은 찬물이나 미지근한 물에 중성세제로 짧고 약하게 빠세요.",
+      "bleach": "염소계 표백제는 누렇게 변하거나 약해질 수 있으니 쓰지 마세요.",
+      "dry": "비틀어 짜지 말고 옷걸이에 걸어 그늘에서 말리세요. 니트는 평평하게 말리세요.",
+      "iron": "중간 온도로, 약간 젖은 상태에서 뒷면을 다리세요.",
+      "professional": "라벨에 드라이클리닝이 적혀 있으면 세탁소에 맡기세요.",
+      "cautions": [
+        "젖으면 약해져 늘어나거나 찢어질 수 있습니다.",
+        "줄어들거나 색이 빠지기 쉽습니다."
+      ],
+      "sources": [
+        "uga",
+        "fabriclink",
+        "sidae"
+      ]
+    },
+    {
+      "id": "modal",
+      "name": "모달·텐셀(리오셀)",
+      "group": "재생 섬유",
+      "difficulty": "보통",
+      "labels": [
+        "모달",
+        "텐셀",
+        "리오셀",
+        "MODAL",
+        "MD",
+        "LYOCELL",
+        "TENCEL",
+        "CLY"
+      ],
+      "wash": "40℃ 이하 미지근한 물에 중성세제로 빠세요. 손세탁과 세탁기 모두 되는 제품이 많지만 라벨을 확인하세요.",
+      "bleach": "염소계 표백제는 피하세요.",
+      "dry": "낮은 온도로 건조하고 다 되면 바로 꺼내세요. 자연건조가 더 안전합니다.",
+      "iron": "중간 정도 온도로 다리세요.",
+      "professional": "물세탁으로 광택을 잃을 수 있는 제품은 드라이클리닝이 좋습니다.",
+      "cautions": [
+        "열에 약해 높은 온도에서 변형되기 쉽습니다."
+      ],
+      "sources": [
+        "sidae",
+        "fabriclink"
+      ]
+    },
+    {
+      "id": "acetate",
+      "name": "아세테이트",
+      "group": "재생 섬유",
+      "difficulty": "까다로움",
+      "labels": [
+        "아세테이트",
+        "ACETATE",
+        "CA",
+        "TRIACETATE",
+        "CTA"
+      ],
+      "wash": "드라이클리닝을 권장합니다. 손세탁한다면 미지근한 물에 순한 세제로 살살 눌러 빨고, 짜거나 비틀지 마세요.",
+      "bleach": "표백제를 쓰지 마세요.",
+      "dry": "수건으로 물기를 눌러 빼고 자연건조하세요.",
+      "iron": "가장 낮은 온도로, 약간 젖은 상태에서 뒷면을 다리세요.",
+      "professional": "드라이클리닝을 권장합니다.",
+      "cautions": [
+        "매니큐어 리무버 같은 아세톤, 일부 향수에 녹습니다.",
+        "열에 매우 약합니다."
+      ],
+      "sources": [
+        "uga",
+        "fabriclink",
+        "gh"
+      ]
+    },
+    {
+      "id": "polyester",
+      "name": "폴리에스터",
+      "group": "합성 섬유",
+      "difficulty": "쉬움",
+      "labels": [
+        "폴리에스터",
+        "폴리에스테르",
+        "POLYESTER",
+        "POLY",
+        "PES",
+        "PL"
+      ],
+      "wash": "세탁기로 빨 수 있습니다. 찬물이나 미지근한 물로 빠세요.",
+      "bleach": "표백이 필요하면 산소계 표백제를 쓰세요.",
+      "dry": "낮은 온도로 건조하고 다 되면 바로 꺼내세요.",
+      "iron": "낮은 온도로, 스팀을 써서 다리세요.",
+      "professional": "보통 필요 없습니다. 드라이클리닝도 대부분 가능합니다.",
+      "cautions": [
+        "너무 뜨거우면 녹습니다.",
+        "색을 흡수하기 쉬워 흰 옷은 흰 옷끼리 빠세요."
+      ],
+      "sources": [
+        "uga",
+        "fabriclink",
+        "blanc"
+      ]
+    },
+    {
+      "id": "nylon",
+      "name": "나일론(폴리아미드)",
+      "group": "합성 섬유",
+      "difficulty": "쉬움",
+      "labels": [
+        "나일론",
+        "폴리아미드",
+        "NYLON",
+        "PA"
+      ],
+      "wash": "세탁기로 미지근한 물에 빨 수 있습니다.",
+      "bleach": "표백이 필요하면 산소계 표백제를 쓰세요.",
+      "dry": "낮은 온도로 건조하고 다 되면 바로 꺼내세요.",
+      "iron": "필요하면 낮은 온도로 다리세요.",
+      "professional": "보통 필요 없습니다.",
+      "cautions": [
+        "다른 옷의 색을 잘 흡수하니 흰색, 연한 색은 따로 빠세요.",
+        "강한 햇빛과 고온에 약합니다."
+      ],
+      "sources": [
+        "uga",
+        "fabriclink",
+        "blanc"
+      ]
+    },
+    {
+      "id": "acrylic",
+      "name": "아크릴",
+      "group": "합성 섬유",
+      "difficulty": "보통",
+      "labels": [
+        "아크릴",
+        "ACRYLIC",
+        "PAN",
+        "AC"
+      ],
+      "wash": "미지근한 물로 빠세요. 뜨거운 물은 누렇게 만들 수 있습니다. 세탁기도 되지만 니트는 세탁망에 넣어 약하게 빠세요.",
+      "bleach": "표백제는 라벨을 확인하고 쓰세요.",
+      "dry": "니트는 평평하게 뉘어 말리고, 직물은 낮은 온도로 건조하세요.",
+      "iron": "낮은 온도로 뒷면을 다리세요.",
+      "professional": "드라이클리닝을 자주 하면 약해집니다.",
+      "cautions": [
+        "정전기 때문에 보풀이 잘 생깁니다. 울과 겉모습이 비슷해 헷갈리기 쉽습니다."
+      ],
+      "sources": [
+        "uga",
+        "fabriclink",
+        "blanc"
+      ]
+    },
+    {
+      "id": "spandex",
+      "name": "스판덱스(폴리우레탄)",
+      "group": "합성 섬유",
+      "difficulty": "보통",
+      "labels": [
+        "스판덱스",
+        "폴리우레탄",
+        "SPANDEX",
+        "SPAN",
+        "PU",
+        "EL",
+        "ELASTANE",
+        "LYCRA"
+      ],
+      "wash": "미지근한 물로 빠세요. 뜨거운 물은 피하세요. 보통 다른 섬유와 섞여 있으니 그 섬유의 세탁법도 함께 보세요.",
+      "bleach": "염소계 표백제나 염소가 든 세제를 쓰지 마세요.",
+      "dry": "자연건조하거나 낮은 온도로 짧게 건조하세요.",
+      "iron": "낮은 온도로, 한곳에 오래 두지 말고 빠르게 다리세요.",
+      "professional": "보통 필요 없습니다.",
+      "cautions": [
+        "열, 염소, 빛에 누렇게 변하거나 탄력을 잃습니다.",
+        "섬유유연제는 자제하세요."
+      ],
+      "sources": [
+        "uga",
+        "fabriclink",
+        "blanc"
+      ]
+    },
+    {
+      "id": "down",
+      "name": "다운 패딩(오리털·거위털)",
+      "group": "충전재",
+      "difficulty": "보통",
+      "labels": [
+        "다운",
+        "덕다운",
+        "구스다운",
+        "오리털",
+        "거위털",
+        "DOWN",
+        "FEATHER"
+      ],
+      "wash": "라벨에 물세탁이 되면 중성세제나 다운 전용 세제로 빠세요. 탈수는 짧고 약하게 하세요.",
+      "bleach": "표백제를 쓰지 마세요.",
+      "dry": "그늘에서 평평하게 펼쳐 속까지 충분히 말리고, 뭉친 충전재는 손으로 두드려 펴 주세요.",
+      "iron": "다리지 마세요. 라벨에 다림질 표시가 있을 때만 겉감 기준으로 하세요.",
+      "professional": "라벨에 드라이클리닝이 적혀 있을 때만 맡기세요.",
+      "cautions": [
+        "덜 마르면 충전재가 뭉치고 냄새가 납니다.",
+        "겉감은 보통 나일론이나 폴리에스터입니다."
+      ],
+      "sources": [
+        "musinsa",
+        "esquire"
+      ]
+    },
+    {
+      "id": "leather",
+      "name": "가죽·스웨이드",
+      "group": "기타",
+      "difficulty": "까다로움",
+      "labels": [
+        "가죽",
+        "소가죽",
+        "양가죽",
+        "스웨이드",
+        "LEATHER",
+        "SUEDE"
+      ],
+      "wash": "물세탁하지 마세요. 평소에는 먼지를 털고 가죽 전용 클리너를 부드러운 천에 묻혀 닦으세요.",
+      "bleach": "표백제를 쓰지 마세요.",
+      "dry": "젖었으면 그늘에서 자연건조하세요. 열을 직접 쬐지 마세요.",
+      "iron": "다리지 마세요.",
+      "professional": "가죽 전문 업체에 맡기세요.",
+      "cautions": [
+        "습기에 약하니 통풍이 잘되는 곳에 보관하세요.",
+        "제습제는 가죽을 딱딱하게 만들 수 있습니다."
+      ],
+      "sources": [
+        "musinsa",
+        "allure"
+      ]
+    }
+  ]
+}

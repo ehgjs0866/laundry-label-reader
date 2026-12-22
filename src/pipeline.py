@@ -3,17 +3,19 @@
 라벨 코드는 KS K 0021:2024의 기호 번호(101~611)이고, 내용은 data/labels.db에 있다.
 .env에 GEMINI_API_KEY가 있으면 사진을 실제로 읽고, 없으면 mock으로 동작한다.
 """
+import io
 import re
 import sqlite3
 from contextlib import closing
 from pathlib import Path
 
 import gemini
+import symbols
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 DB_FILE = DATA / "labels.db"
 CHART_FILE = DATA / "symbols_all.png"
-UNKNOWN = "UNKNOWN"
+UNKNOWN = symbols.UNKNOWN
 
 # mock이 돌려주는 가짜 인식 결과. 사진 내용과는 관계없다.
 SAMPLES = {
@@ -22,22 +24,26 @@ SAMPLES = {
     "unclear": {"name": "일부 기호를 못 읽은 경우", "codes": ["111", UNKNOWN, "308", "602"]},
 }
 
-READ_PROMPT = """첫 번째 이미지는 한국 표준 KS K 0021의 세탁 기호표이고, 두 번째 이미지는 옷 라벨 사진이다.
-라벨 사진에 있는 세탁 기호를 왼쪽 위부터 하나씩 모두 찾아, 아래 목록에서 같은 기호의 번호를 골라라.
+FIND_PROMPT = """옷 라벨 사진이다. 두 가지를 답해라.
+- rotate: 라벨의 글자가 똑바로 읽히려면 사진을 시계 방향으로 몇 도 돌려야 하는지. 이미 똑바르면 0, 위아래가 뒤집혀 있으면 180.
+- box: 세탁 기호(물통, 삼각형, 다리미, 원 같은 그림)가 모여 있는 영역 전체를 [ymin, xmin, ymax, xmax]로, 이 사진 그대로의 좌표를 0~1000 범위로 적는다. 기호가 없으면 빈 목록.
+"""
 
-각 기호마다 seen에 실제로 보이는 모양과 글자를 먼저 적고, 그다음 code를 정한다.
+READ_PROMPT = """첫 번째 이미지는 한국 표준 KS K 0021의 세탁 기호표이고, 두 번째 이미지는 옷 라벨에서 세탁 기호 부분을 잘라낸 사진이다.
+사진에 있는 세탁 기호를 왼쪽부터 하나씩 모두 찾아, 각 기호의 특징을 적어라. 번호는 고르지 않는다.
+
+- shape: 세탁기(사각형 위에 작은 원), 물통, 삼각형, 다리미, 원(물결선이 있는 드라이/웨트 클리닝), 비튼 천(짜기), 해 모양 원(둘레에 짧은 선이 있는 자연건조), 사각형 안의 원(기계건조), 기타
+- crossed: 기호 전체에 큰 X가 그어져 있는지
+- text: 기호 안이나 바로 위에 적힌 글자와 숫자를 그대로 (예: "손세탁 30℃ 약 중성", "염소 표백", "80-120℃", "드라이 석유계", "옷걸이 비탈수"). 없으면 빈 문자열
+- underlines: 원 아래 밑줄 개수 (0, 1, 2)
+- wave_under: 다리미 아래에 물결선(헝겊)이 있는지
+- shade: 해 모양 원의 왼쪽에 빗금(그늘)이 있는지
+- steam_crossed: 다리미 아래에 X 친 스팀 표시가 있는지
 
 규칙
-- 사진에 그림으로 있는 기호만 적는다. 설명 문장, KC 마크, 상표, 검사 도장은 기호가 아니다.
-- X 표시, 원 아래 밑줄 개수, 다리미 아래 물결선, 왼쪽 빗금(그늘), 안에 적힌 글자를 꼼꼼히 구별한다.
-- 다리미 온도가 "80~120℃"처럼 범위로 적힌 옛 라벨은 높은 쪽 온도로 고른다.
-- 손세탁 물통에 "30℃ 중성"만 있고 "약"이 없는 옛 라벨은 117로 고른다.
-- 글자 없는 삼각형에 X가 있으면 206으로 고른다.
-- 해외 기호는 UNKNOWN으로 한다. "손세탁" 글자 없이 숫자나 손 그림만 있는 물통, 점으로 온도를 나타낸 다리미와 건조기, P나 F 같은 영문자가 있는 원, 플라스크 모양 등이다.
-- 흐리거나 가려져 확실하지 않으면 추측하지 말고 UNKNOWN으로 한다.
+- 그림으로 된 기호만 적는다. 설명 문장, KC 마크, 상표, 검사 도장은 기호가 아니다.
+- 흐려서 확실하지 않은 글자는 적지 않는다. 지어내지 않는다.
 - 세탁 기호가 하나도 없으면 빈 목록을 돌려준다.
-
-번호 | 모양 | 적힌 글자 | 뜻
 """
 
 GUIDE_PROMPT = """아래는 옷 라벨에서 확인한 취급 방법이다. 옷 주인이 바로 따라 할 수 있게 자연스러운 한국어 존댓말로 정리해라.
@@ -62,12 +68,60 @@ def load_labels() -> list[dict]:
         return [dict(row) for row in rows]
 
 
+def prepare(image: bytes, log=print) -> bytes:
+    """사진을 똑바로 세우고 세탁 기호 부분만 크게 잘라낸다. 실패하면 원래 사진을 쓴다."""
+    try:
+        from PIL import Image, ImageOps
+    except ImportError:
+        log("Pillow가 없어 방향 보정과 자르기를 건너뜀")
+        return image
+    picture = ImageOps.exif_transpose(Image.open(io.BytesIO(image))).convert("RGB")
+    schema = {
+        "type": "object",
+        "properties": {
+            "rotate": {"type": "string", "enum": ["0", "90", "180", "270"]},
+            "box": {"type": "array", "items": {"type": "integer"}},
+        },
+        "required": ["rotate", "box"],
+    }
+    try:
+        answer = gemini.ask_json([{"text": FIND_PROMPT}, gemini.image_part(to_jpeg(picture))], schema, log)
+        degrees, box = int(answer["rotate"]), [int(v) for v in answer["box"]]
+    except (gemini.GeminiError, KeyError, TypeError, ValueError):
+        log("방향과 기호 위치를 알아내지 못해 원래 사진을 그대로 사용")
+        return image
+
+    width, height = picture.size
+    if len(box) == 4 and box[0] < box[2] and box[1] < box[3]:
+        top, left, bottom, right = (v / 1000 for v in box)
+        # 모델이 영역을 조금 좁게 잡는 경우가 있어 위아래 50%, 좌우 15%씩 넓혀 자른다.
+        pad_y, pad_x = (bottom - top) * 0.5, (right - left) * 0.15
+        crop = (
+            int(max(0, left - pad_x) * width), int(max(0, top - pad_y) * height),
+            int(min(1, right + pad_x) * width), int(min(1, bottom + pad_y) * height),
+        )
+        picture = picture.crop(crop)
+        log(f"기호 영역을 잘라냄: {crop[2] - crop[0]}x{crop[3] - crop[1]}px (원본 {width}x{height}px)")
+    else:
+        log("기호 위치를 받지 못해 자르지 않음")
+    if degrees:
+        picture = picture.rotate(-degrees, expand=True)  # rotate는 반시계 방향
+        log(f"사진을 시계 방향으로 {degrees}도 돌림")
+    if max(picture.size) < 1600:  # 작은 기호가 잘 보이게 키운다.
+        scale = 1600 / max(picture.size)
+        picture = picture.resize((round(picture.width * scale), round(picture.height * scale)), Image.LANCZOS)
+    return to_jpeg(picture)
+
+
+def to_jpeg(picture) -> bytes:
+    buffer = io.BytesIO()
+    picture.save(buffer, "JPEG", quality=92)
+    return buffer.getvalue()
+
+
 def read_symbols(image: bytes, log=print) -> list[str]:
-    """비전 API로 사진 속 기호를 하나씩 읽어 KS 번호 목록으로 돌려준다."""
-    labels = load_labels()
-    table = "\n".join(
-        f"{l['code']} | {l['shape']} | {l['mark_text'] or '(없음)'} | {l['name']}" for l in labels
-    )
+    """사진 속 기호의 특징을 비전 API로 읽고, 규칙으로 KS 번호를 정한다."""
+    image = prepare(image, log)
     schema = {
         "type": "object",
         "properties": {
@@ -76,10 +130,15 @@ def read_symbols(image: bytes, log=print) -> list[str]:
                 "items": {
                     "type": "object",
                     "properties": {
-                        "seen": {"type": "string", "description": "보이는 모양과 글자"},
-                        "code": {"type": "string", "enum": [l["code"] for l in labels] + [UNKNOWN]},
+                        "shape": {"type": "string", "enum": symbols.SHAPES},
+                        "crossed": {"type": "boolean"},
+                        "text": {"type": "string"},
+                        "underlines": {"type": "integer"},
+                        "wave_under": {"type": "boolean"},
+                        "shade": {"type": "boolean"},
+                        "steam_crossed": {"type": "boolean"},
                     },
-                    "required": ["seen", "code"],
+                    "required": ["shape", "crossed", "text"],
                 },
             }
         },
@@ -87,7 +146,7 @@ def read_symbols(image: bytes, log=print) -> list[str]:
     }
     answer = gemini.ask_json(
         [
-            {"text": READ_PROMPT + table},
+            {"text": READ_PROMPT},
             gemini.image_part(CHART_FILE.read_bytes()),
             gemini.image_part(image),
         ],
@@ -95,12 +154,15 @@ def read_symbols(image: bytes, log=print) -> list[str]:
         log,
     )
     try:
-        codes = [str(symbol["code"]) for symbol in answer["symbols"]]
-        log(f"기호 {len(codes)}개를 읽음")
-        for symbol in answer["symbols"]:
-            log(f"  {symbol['code']} <- {symbol.get('seen', '')}")
+        found = list(answer["symbols"])
     except (KeyError, TypeError):
         raise gemini.GeminiError("Gemini가 읽을 수 없는 답을 보냈습니다. 다시 시도하세요.") from None
+    log(f"기호 {len(found)}개를 읽음")
+    codes = []
+    for symbol in found:
+        code = symbols.to_code(symbol)
+        codes.append(code)
+        log(f"  {code} <- {symbols.describe(symbol)}")
     # 같은 기호가 두 번 나오면 한 번만 남긴다. 못 읽은 기호는 개수를 알려야 하므로 그대로 둔다.
     return [c for i, c in enumerate(codes) if c == UNKNOWN or c not in codes[:i]]
 

@@ -10,6 +10,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 import gemini
+import materials
 from pipeline import SAMPLES, analyze, load_labels
 
 HOST, PORT = "127.0.0.1", 8000
@@ -53,6 +54,8 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/config":
             samples = [{"id": k, "name": v["name"]} for k, v in SAMPLES.items()]
             self.send_json(200, {"mock": not gemini.has_key(), "samples": samples})
+        elif path == "/api/materials":
+            self.send_json(200, materials.list_materials())
         elif path == "/api/labels":
             self.send_json(200, load_labels())
         elif path in {f"/symbols/{file.name}" for file in SYMBOLS.glob("*.png")}:
@@ -66,7 +69,7 @@ class Handler(BaseHTTPRequestHandler):
         url = urlparse(self.path)
         # 본문을 읽지 않고 거절할 때도 있으므로 연결은 매번 닫는다.
         self.close_connection = True
-        if url.path != "/api/analyze":
+        if url.path not in ("/api/analyze", "/api/material"):
             return self.send_json(404, {"error": "없는 주소입니다."})
         sample = parse_qs(url.query).get("sample", ["tshirt"])[0]
         if sample not in SAMPLES:
@@ -80,9 +83,12 @@ class Handler(BaseHTTPRequestHandler):
         image = self.rfile.read(max(length, 0))
         if not is_image(image):
             return self.send_json(400, {"error": "JPG, PNG, WebP 사진을 올려주세요."})
-        self.stream_analysis(image, sample)
+        if url.path == "/api/material":
+            self.stream_analysis(image, lambda log: materials.guess_material(image, log))
+        else:
+            self.stream_analysis(image, lambda log: analyze(image, sample, log))
 
-    def stream_analysis(self, image: bytes, sample: str) -> None:
+    def stream_analysis(self, image: bytes, task) -> None:
         """분석하면서 한 줄에 JSON 하나씩 보낸다. {"log"}가 이어지다 {"result"}나 {"error"}로 끝난다."""
         self.send_response(200)
         self.send_header("Content-Type", "application/x-ndjson; charset=utf-8")
@@ -105,7 +111,7 @@ class Handler(BaseHTTPRequestHandler):
 
         try:
             log(f"서버가 사진을 받음 ({len(image) / 1024:.0f}KB)")
-            push({"result": analyze(image, sample, log)})
+            push({"result": task(log)})
         except gemini.GeminiError as error:
             log(f"중단: {error}")
             push({"error": str(error)})

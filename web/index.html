@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>세탁 라벨 읽기</title>
+<title>세탁법 찾기</title>
 <link rel="icon" href="/icon-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#0b6680">
@@ -16,16 +16,16 @@
   section { background: #fff; border-radius: 10px; padding: 20px; margin-top: 16px; }
   .notice, #warning { background: #fff3d1; color: #5c4300; border-radius: 8px; padding: 10px 14px; margin: 0; }
   label { display: block; font-weight: bold; margin: 14px 0 6px; }
-  label[for="photo"], .camera { margin-top: 0; }
+  label[for="photo"], label[for="clothPhoto"], .camera { margin-top: 0; }
   input, select { width: 100%; font: inherit; padding: 9px; border: 1px solid #9db0b8; border-radius: 6px; background: #fff; }
   .camera { display: none; margin-bottom: 14px; padding: 14px; text-align: center; color: #fff; background: #17323d; border-radius: 6px; cursor: pointer; }
   .camera:focus-within { outline: 3px solid #6db7cc; }
   .camera input { position: absolute; width: 1px; height: 1px; padding: 0; opacity: 0; }
   @media (pointer: coarse) { .camera { display: block; } }
-  #preview { display: block; max-width: 100%; max-height: 260px; margin-top: 12px; border-radius: 6px; }
+  #preview, #clothPreview { display: block; max-width: 100%; max-height: 260px; margin-top: 12px; border-radius: 6px; }
   button { width: 100%; margin-top: 18px; padding: 12px; font: inherit; font-weight: bold; color: #fff; background: #0b6680; border: 0; border-radius: 6px; cursor: pointer; }
   button:disabled { background: #6f858e; cursor: default; }
-  #error { color: #a82313; margin: 12px 0 0; }
+  #error, #clothError { color: #a82313; margin: 12px 0 0; }
   ul { list-style: none; margin: 0; padding: 0; }
   li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid #dfe7ea; }
   li:first-child { border-top: 0; }
@@ -39,14 +39,74 @@
   #warning { margin-top: 14px; }
   #log { margin: 0; max-height: 320px; overflow: auto; font: 13px/1.6 Consolas, "Malgun Gothic", monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
   #log .bad { color: #a82313; font-weight: bold; }
+  nav { display: flex; gap: 6px; margin-top: 16px; }
+  nav button { flex: 1; margin: 0; padding: 10px 4px; font-size: 14px; color: #17323d; background: #d7e3e8; }
+  nav button[aria-selected="true"] { color: #fff; background: #0b6680; }
+  nav button small { display: block; font-weight: normal; font-size: 12px; }
+  .tip { margin: 0 0 12px; color: #4d656f; font-size: 14px; }
+  #search { margin-bottom: 4px; }
+  .material { border-top: 1px solid #dfe7ea; padding: 10px 0; }
+  .material:first-child { border-top: 0; }
+  .material summary { display: flex; justify-content: space-between; gap: 8px; }
+  .material summary span { font-weight: normal; font-size: 13px; color: #4d656f; }
+  .material dl { margin: 10px 0 0; display: grid; grid-template-columns: 76px 1fr; gap: 6px 10px; font-size: 15px; }
+  .material dt { font-weight: bold; color: #4d656f; }
+  .material dd { margin: 0; }
+  .material .src { font-size: 12px; color: #4d656f; margin: 8px 0 0; }
+  .material .src a { color: inherit; }
+  .badge { display: inline-block; padding: 0 8px; border-radius: 10px; font-size: 12px; background: #e3edf0; }
+  .badge.hard { background: #fbe0d8; color: #8a2b12; }
+  .badge.easy { background: #dff2e3; color: #1d5e2c; }
+  .candidate { display: block; width: 100%; margin: 8px 0 0; padding: 12px; text-align: left; font-weight: normal; color: #17323d; background: #eef3f5; border: 1px solid #c9d7dc; }
+  .candidate b { font-size: 17px; }
+  .candidate span { display: block; font-size: 14px; color: #4d656f; }
+  .secondary { color: #0b6680; background: #fff; border: 2px solid #0b6680; }
   [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <main>
-  <h1>세탁 라벨 읽기</h1>
-  <p class="notice" id="mock" hidden>API 키가 없어 mock으로 동작합니다. 사진을 실제로 읽지 않고, 아래에서 고른 예시 결과를 보여줍니다. 키는 .env 파일에 넣으면 됩니다.</p>
+  <h1>세탁법 찾기</h1>
+  <p class="notice" id="mock" hidden>API 키가 없어 mock으로 동작합니다. 사진을 실제로 읽지 않고 예시 결과를 보여줍니다. 키는 .env 파일에 넣으면 됩니다.</p>
 
+  <nav role="tablist">
+    <button role="tab" id="tab-material" aria-controls="panel-material" aria-selected="true">1. 재질로 찾기<small>재질을 알 때</small></button>
+    <button role="tab" id="tab-cloth" aria-controls="panel-cloth" aria-selected="false">2. 옷 사진<small>재질을 모를 때</small></button>
+    <button role="tab" id="tab-label" aria-controls="panel-label" aria-selected="false">3. 라벨 사진<small>가장 정확</small></button>
+  </nav>
+
+  <div id="panel-material" role="tabpanel">
+    <section>
+      <p class="tip">재질별 일반적인 관리법입니다. 같은 재질도 옷마다 다를 수 있어 옷 안쪽 라벨이 우선입니다. <span id="blendRule"></span></p>
+      <label for="search">재질 검색</label>
+      <input id="search" type="search" placeholder="예: 울, 폴리에스터, PES, CO">
+      <div id="materials"></div>
+      <p class="tip" id="noMatch" hidden>찾는 재질이 없습니다. 옷 사진이나 라벨 사진으로 찾아보세요.</p>
+    </section>
+  </div>
+
+  <div id="panel-cloth" role="tabpanel" hidden>
+    <section>
+      <p class="tip">옷 겉면이 잘 보이게 가까이 찍어 주세요. 사진으로 재질을 추측하고, 확실하지 않으면 라벨 촬영을 안내합니다.</p>
+      <form id="clothForm">
+        <label class="camera">카메라로 옷 찍기<input id="clothCamera" type="file" accept="image/*" capture="environment"></label>
+        <label for="clothPhoto">옷 사진 고르기</label>
+        <input id="clothPhoto" type="file" accept="image/*" required>
+        <img id="clothPreview" alt="선택한 옷 사진" hidden>
+        <button id="clothSubmit">재질 추측하기</button>
+        <p id="clothError" role="alert" hidden></p>
+      </form>
+    </section>
+    <section id="clothResult" aria-live="polite" hidden>
+      <h2>추측한 재질</h2>
+      <p class="tip" id="observed"></p>
+      <div id="candidates"></div>
+      <p class="notice" id="clothMessage" style="margin-top:14px"></p>
+      <button class="secondary" id="goLabel" type="button">라벨 사진으로 확인하기</button>
+    </section>
+  </div>
+
+  <div id="panel-label" role="tabpanel" hidden>
   <section>
     <form id="form">
       <label class="camera">카메라로 라벨 찍기<input id="camera" type="file" accept="image/*" capture="environment"></label>
@@ -60,11 +120,6 @@
       <button id="submit">세탁법 보기</button>
       <p id="error" role="alert" hidden></p>
     </form>
-  </section>
-
-  <section id="logBox" hidden>
-    <h2>진행 로그</h2>
-    <div id="log" role="log"></div>
   </section>
 
   <div id="result" aria-live="polite" hidden>
@@ -85,10 +140,15 @@
       <ul id="all"></ul>
     </details>
   </section>
+  </div>
+
+  <section id="logBox" hidden>
+    <h2>진행 로그</h2>
+    <div id="log" role="log"></div>
+  </section>
 </main>
 <script>
 const $ = id => document.getElementById(id);
-let previewUrl;
 
 function showError(text) {
   $("error").textContent = text;
@@ -140,23 +200,27 @@ fetch("/api/config").then(r => r.json()).then(config => {
 }).catch(() => showError("서버에 연결할 수 없습니다. 실행 창이 켜져 있는지 확인하세요."));
 
 // 카메라로 찍은 사진을 사진 고르기 칸에 넣어 같은 흐름으로 처리한다.
-$("camera").addEventListener("change", () => {
-  const file = $("camera").files[0];
-  if (!file) return;
-  const copy = new DataTransfer();  // 목록을 그대로 넘기면 아래에서 비울 때 함께 비워진다.
-  copy.items.add(file);
-  $("photo").files = copy.files;
-  $("photo").dispatchEvent(new Event("change"));
-  $("camera").value = "";
-});
-
-$("photo").addEventListener("change", () => {
-  if (previewUrl) URL.revokeObjectURL(previewUrl);
-  const file = $("photo").files[0];
-  $("preview").hidden = !file;
-  $("result").hidden = true;
-  if (file) $("preview").src = previewUrl = URL.createObjectURL(file);
-});
+function hookPhoto(cameraId, photoId, previewId, onChange) {
+  let url;
+  $(cameraId).addEventListener("change", () => {
+    const file = $(cameraId).files[0];
+    if (!file) return;
+    const copy = new DataTransfer();  // 목록을 그대로 넘기면 아래에서 비울 때 함께 비워진다.
+    copy.items.add(file);
+    $(photoId).files = copy.files;
+    $(photoId).dispatchEvent(new Event("change"));
+    $(cameraId).value = "";
+  });
+  $(photoId).addEventListener("change", () => {
+    if (url) URL.revokeObjectURL(url);
+    const file = $(photoId).files[0];
+    $(previewId).hidden = !file;
+    if (file) $(previewId).src = url = URL.createObjectURL(file);
+    onChange();
+  });
+}
+hookPhoto("camera", "photo", "preview", () => { $("result").hidden = true; });
+hookPhoto("clothCamera", "clothPhoto", "clothPreview", () => { $("clothResult").hidden = true; });
 
 // 휴대폰 사진은 크므로 긴 변을 2048px로 줄여 보낸다.
 async function shrink(file) {
@@ -173,8 +237,8 @@ async function shrink(file) {
 }
 
 // 서버가 한 줄씩 보내는 로그를 바로 보여주고, 마지막 결과를 돌려준다.
-async function analyze(photo) {
-  const response = await fetch("/api/analyze?sample=" + encodeURIComponent($("sample").value), {
+async function analyze(url, photo) {
+  const response = await fetch(url, {
     method: "POST",
     body: photo,
   });
@@ -205,18 +269,23 @@ function showResult(data) {
   $("result").hidden = false;
 }
 
-$("form").addEventListener("submit", async event => {
+$("form").addEventListener("submit", event => {
   event.preventDefault();
-  const file = $("photo").files[0];
-  showError("");
   $("result").hidden = true;
+  sendPhoto({
+    file: $("photo").files[0], url: "/api/analyze?sample=" + encodeURIComponent($("sample").value),
+    button: $("submit"), busyText: "라벨을 읽는 중...", idleText: "세탁법 보기", showErr: showError, onResult: showResult,
+  });
+});
+
+// 사진 한 장을 서버로 보내고 진행 로그를 보여주는 공통 흐름
+async function sendPhoto({ file, url, button, busyText, idleText, showErr, onResult }) {
+  showErr("");
   $("log").replaceChildren();
   $("logBox").hidden = false;
-  $("submit").disabled = true;
+  button.disabled = true;
   const start = Date.now();
-  const tick = () => {
-    $("submit").textContent = `라벨을 읽는 중... ${Math.floor((Date.now() - start) / 1000)}초`;
-  };
+  const tick = () => { button.textContent = `${busyText} ${Math.floor((Date.now() - start) / 1000)}초`; };
   tick();
   const timer = setInterval(tick, 1000);
   let failure = "이 사진은 열 수 없습니다. JPG나 PNG로 바꿔서 올려주세요.";
@@ -225,17 +294,135 @@ $("form").addEventListener("submit", async event => {
     const photo = await shrink(file);
     addLog(`${now()} 사진 크기 조정: ${Math.round(photo.size / 1024)}KB, 서버로 전송`);
     failure = "서버에 연결할 수 없습니다. 실행 창이 켜져 있는지 확인하세요.";
-    const data = await analyze(photo);
-    if (data.error) showError(data.error);
-    else showResult(data.result);
+    const data = await analyze(url, photo);
+    if (data.error) showErr(data.error);
+    else onResult(data.result);
   } catch (error) {
     addLog(`${now()} 화면 쪽 오류: ${error}`);
-    showError(failure);
+    showErr(failure);
   } finally {
     clearInterval(timer);
-    $("submit").disabled = false;
-    $("submit").textContent = "세탁법 보기";
+    button.disabled = false;
+    button.textContent = idleText;
   }
+}
+
+// 탭
+const tabs = ["material", "cloth", "label"];
+function openTab(name) {
+  for (const t of tabs) {
+    $("tab-" + t).setAttribute("aria-selected", t === name);
+    $("panel-" + t).hidden = t !== name;
+  }
+  $("logBox").hidden = true;
+}
+for (const t of tabs) $("tab-" + t).addEventListener("click", () => openTab(t));
+$("goLabel").addEventListener("click", () => { openTab("label"); window.scrollTo(0, 0); });
+
+// 1단계: 재질 목록
+const DIFFICULTY = { "쉬움": "easy", "까다로움": "hard" };
+function materialCard(m) {
+  const card = document.createElement("details");
+  card.className = "material";
+  card.id = "material-" + m.id;
+  card.dataset.search = [m.name, ...m.labels].join(" ").toLowerCase();
+  card.dataset.codes = " " + m.labels.join(" ").toLowerCase() + " ";
+  const summary = document.createElement("summary");
+  const title = document.createElement("div");
+  const sub = document.createElement("span");
+  title.textContent = m.name + " ";
+  sub.textContent = m.labels.slice(0, 4).join(", ");
+  title.append(sub);
+  const badge = document.createElement("span");
+  badge.className = "badge " + (DIFFICULTY[m.difficulty] || "");
+  badge.textContent = m.difficulty;
+  summary.append(title, badge);
+  const list = document.createElement("dl");
+  for (const [key, name] of [["wash", "세탁"], ["bleach", "표백"], ["dry", "건조"], ["iron", "다림질"], ["professional", "세탁소"]]) {
+    const dt = document.createElement("dt"), dd = document.createElement("dd");
+    dt.textContent = name;
+    dd.textContent = m[key];
+    list.append(dt, dd);
+  }
+  const dt = document.createElement("dt"), dd = document.createElement("dd");
+  dt.textContent = "주의";
+  dd.textContent = m.cautions.join(" ");
+  list.append(dt, dd);
+  const src = document.createElement("p");
+  src.className = "src";
+  src.append("참고: ");
+  m.sources.forEach((s, i) => {
+    const a = document.createElement("a");
+    a.href = s.url; a.target = "_blank"; a.rel = "noopener"; a.textContent = s.title;
+    src.append(i ? ", " : "", a);
+  });
+  card.append(summary, list, src);
+  return card;
+}
+
+let materialNames = {};
+fetch("/api/materials").then(r => r.json()).then(data => {
+  $("blendRule").textContent = data.blend_rule;
+  for (const m of data.materials) {
+    materialNames[m.id] = m.name;
+    $("materials").append(materialCard(m));
+  }
+}).catch(() => { $("materials").textContent = "재질 목록을 불러오지 못했습니다."; });
+
+$("search").addEventListener("input", () => {
+  const words = $("search").value.toLowerCase().split(/[\s,%0-9]+/).filter(Boolean);
+  let shown = 0;
+  for (const card of $("materials").children) {
+    // CO, PA 같은 짧은 영문 약어는 표기 전체가 같을 때만 찾는다. (CO가 VISCOSE에 걸리지 않게)
+    const hit = !words.length || words.some(w =>
+      /^[a-z]{1,3}$/.test(w) ? card.dataset.codes.includes(` ${w} `) : card.dataset.search.includes(w));
+    card.hidden = !hit;
+    shown += hit;
+  }
+  $("noMatch").hidden = shown > 0;
+});
+
+function showMaterial(id) {
+  openTab("material");
+  $("search").value = "";
+  $("search").dispatchEvent(new Event("input"));
+  const card = $("material-" + id);
+  card.open = true;
+  card.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+// 2단계: 옷 사진으로 재질 추측
+function showCloth(data) {
+  $("observed").textContent = data.observed ? "보이는 옷: " + data.observed : "";
+  $("candidates").replaceChildren();
+  for (const c of data.candidates) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "candidate";
+    const name = document.createElement("b");
+    name.textContent = `${c.name} · 확신도 ${c.confidence}`;
+    const why = document.createElement("span");
+    why.textContent = `${c.reason} (눌러서 세탁법 보기)`;
+    b.append(name, why);
+    b.addEventListener("click", () => showMaterial(c.id));
+    $("candidates").append(b);
+  }
+  $("clothMessage").textContent = data.message;
+  $("clothResult").hidden = false;
+}
+
+function showClothError(text) {
+  $("clothError").textContent = text;
+  $("clothError").hidden = !text;
+}
+
+$("clothForm").addEventListener("submit", event => {
+  event.preventDefault();
+  $("clothResult").hidden = true;
+  sendPhoto({
+    file: $("clothPhoto").files[0], url: "/api/material", button: $("clothSubmit"),
+    busyText: "재질을 살펴보는 중...", idleText: "재질 추측하기", showErr: showClothError, onResult: showCloth,
+  });
 });
 </script>
 </body>
