@@ -101,6 +101,15 @@
   .loads { display: flex; flex-direction: column; gap: 8px; }
   .load { border-radius: 12px; padding: 10px 12px; background: var(--accent-soft); font-size: 15px; }
   .load b { display: block; font-size: 14px; color: var(--accent-dark); }
+  .load .who { font-weight: 500; }
+  .load .tips { list-style: disc; padding-left: 18px; margin-top: 6px; font-size: 13px; color: var(--sub); }
+  .load .more { margin-top: 6px; }
+  .load .more summary { font-size: 13px; }
+  .load .meta b { display: inline; font-size: 13px; color: var(--text); }
+  .plan .loads, .plan .load + .load { margin-top: 8px; }
+  .plan-btn { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--nav-h) + 16px + env(safe-area-inset-bottom)); z-index: 15; width: min(528px, calc(100% - 32px)); height: 52px; border: 0; border-radius: 16px; background: var(--accent); color: #fff; font-size: 16px; font-weight: 700; box-shadow: 0 6px 16px rgba(42,157,143,.3); }
+  body.picking main { padding-bottom: calc(var(--nav-h) + 110px + env(safe-area-inset-bottom)); }
+  .plan-btn:disabled { background: #b9c4c2; box-shadow: none; }
   .load.alone { background: var(--warm-soft); }
   .load.alone b { color: var(--warm); }
   .load.check { background: #eef0f0; }
@@ -179,8 +188,9 @@
       <h1>기록</h1>
       <button class="small-btn" id="pickMode" type="button" aria-pressed="false"><svg class="icon"><use href="#i-basket"/></svg>같이 빨기</button>
     </div>
-    <p class="sub" id="pickHint" hidden>같이 빨 옷을 2개 이상 고르세요.</p>
+    <p class="sub" id="pickHint" hidden>같이 빨 옷을 고르고 아래 버튼을 누르세요.</p>
     <div id="loadsBox"></div>
+    <button class="plan-btn" id="planBtn" type="button" hidden disabled>빠는 방법 보기</button>
     <div id="history"></div>
     <div class="empty" id="historyEmpty"><svg class="icon"><use href="#i-clock"/></svg><p>아직 기록이 없습니다.<br>옷이나 라벨을 찍으면 여기에 저장됩니다.</p></div>
   </section>
@@ -377,10 +387,11 @@ async function run(file, kind = "auto") {
 }
 $("switchKind").addEventListener("click", () => { if (lastFile) run(lastFile, $("switchKind").dataset.kind); });
 
-/* ---------- 같이 빨기 묶기 ---------- */
+/* ---------- 같이 빨기: 세탁 순서 ---------- */
 // profile: {temp, course(일반/약하게/손세탁/세탁소/확인 필요), color(흰색·밝은색/진한색/섞임/모름)}
-// 세탁기 빨래는 밝은색/진한색으로 나누고, 같은 묶음은 가장 낮은 온도와 약한 코스에 맞춘다.
-function groupLoads(things) {
+// 세탁기 빨래는 밝은색/진한색으로 나누고, 같은 차례는 가장 낮은 온도와 약한 코스에 맞춘다.
+// 세탁기는 한 대라고 보고, 빨 순서(1번째, 2번째…)로 보여준다.
+function planLaundry(things) {
   const groups = new Map();
   for (const t of things) {
     const p = t.profile || { course: "확인 필요" };
@@ -390,34 +401,56 @@ function groupLoads(things) {
     else if (p.course === "손세탁") key = "hand-" + tone;
     else if (p.course === "일반" || p.course === "약하게") key = "machine-" + tone;
     else key = "check";
-    if (!groups.has(key)) groups.set(key, { key, tone, names: [], temps: [], gentle: false });
+    if (!groups.has(key)) groups.set(key, { key, tone, items: [], temps: [], gentle: false });
     const g = groups.get(key);
-    g.names.push(t.title + (p.color === "모름" && key !== "dry" && key !== "check" ? " (색 확인)" : ""));
+    g.items.push(t);
     if (p.temp) g.temps.push(p.temp);
     if (p.course === "약하게") g.gentle = true;
   }
   const order = ["machine-light", "machine-dark", "hand-light", "hand-dark", "dry", "check"];
   let n = 0;
   return [...groups.values()].sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key)).map(g => {
-    const temp = g.temps.length ? Math.min(...g.temps) + "℃" : "온도 확인";
+    const temp = g.temps.length ? Math.min(...g.temps) + "℃" : "";
     const tone = g.tone === "light" ? "밝은색" : "진한색";
-    if (g.key.startsWith("machine")) return { kind: "", names: g.names, title: `세탁기 ${++n} · ${temp} · ${g.gentle ? "울·섬세 코스" : "일반 코스"} · ${tone}` };
-    if (g.key.startsWith("hand")) return { kind: "alone", names: g.names, title: `손세탁 · ${temp} 이하 · ${tone}` };
-    if (g.key === "dry") return { kind: "alone", names: g.names, title: "세탁소에 맡기기" };
-    return { kind: "check", names: g.names, title: "라벨 확인 후 결정" };
+    const unknownColor = g.items.some(t => (t.profile || {}).color === "모름");
+    if (g.key.startsWith("machine")) {
+      const tips = [
+        `물은 ${temp || "라벨 온도"} 이하로 맞추세요.`,
+        g.gentle ? "울·섬세 코스로 돌리고 중성세제를 쓰세요. 니트는 세탁망에 넣으세요." : "일반 코스로 돌리세요.",
+        g.tone === "light" ? "흰 옷이 물들지 않게 진한 옷과 섞지 마세요." : "색이 바래지 않게 뒤집어서 넣으세요.",
+      ];
+      if (unknownColor) tips.push("색을 모르는 옷은 직접 보고 밝으면 밝은색 차례로 옮기세요.");
+      return { kind: "", step: ++n, title: `세탁기 · ${temp ? temp + " · " : ""}${g.gentle ? "울·섬세 코스" : "일반 코스"} · ${tone}`, items: g.items, tips };
+    }
+    if (g.key.startsWith("hand")) {
+      return { kind: "alone", step: ++n, title: `손세탁${temp ? " · " + temp + " 이하" : ""}${unknownColor && g.items.length === 1 ? "" : " · " + tone}`, items: g.items,
+        tips: ["미지근한 물에 중성세제를 풀어 눌러 빠세요.", "비틀어 짜지 말고 수건으로 눌러 물기를 빼세요."] };
+    }
+    if (g.key === "dry") return { kind: "alone", step: 0, title: "세탁소에 맡기기", items: g.items, tips: ["물세탁하지 말고 드라이클리닝을 맡기세요."] };
+    return { kind: "check", step: 0, title: "라벨 확인 후 결정", items: g.items, tips: ["물세탁해도 되는지 라벨을 먼저 확인하세요."] };
   });
 }
 
-function loadsCard(things) {
-  const card = el("div", { className: "card" });
+function planCard(things) {
+  const card = el("div", { className: "card plan" });
   const mark = icon("basket");
   mark.style.color = "var(--accent)";
-  const list = el("div", { className: "loads" });
-  for (const load of groupLoads(things)) {
-    list.append(el("div", { className: "load " + load.kind }, el("b", { textContent: load.title }), load.names.join(", ")));
+  card.append(el("div", { className: "status", style: "margin-bottom:12px" }, mark, el("h2", { textContent: "빠는 순서", style: "margin:0" })));
+  for (const load of planLaundry(things)) {
+    const head = el("b", { textContent: (load.step ? `${load.step}번째 · ` : "") + load.title });
+    const box = el("div", { className: "load " + load.kind }, head, el("p", { className: "who", textContent: load.items.map(t => t.title + ((t.profile || {}).color === "모름" && load.step ? " (색 확인)" : "")).join(", ") }));
+    const tips = el("ul", { className: "tips" });
+    for (const tip of load.tips) tips.append(el("li", { textContent: tip }));
+    box.append(tips);
+    const guides = load.items.filter(t => t.guide);
+    if (guides.length) {
+      const list = el("div");
+      for (const t of guides) list.append(el("p", { className: "meta" }, el("b", { textContent: t.title + ": " }), t.guide));
+      box.append(el("details", { className: "more" }, el("summary", { textContent: "옷별 세탁법" }), list));
+    }
+    card.append(box);
   }
-  card.append(el("div", { className: "status", style: "margin-bottom:10px" }, mark, el("h2", { textContent: "이렇게 나눠 빠세요", style: "margin:0" })),
-    list, el("p", { className: "meta", textContent: "묶음마다 가장 낮은 온도와 약한 코스에 맞췄습니다. 새 옷이나 물 빠짐이 걱정되는 옷은 따로 빠세요." }));
+  card.append(el("p", { className: "meta", textContent: "같은 차례는 그중 가장 낮은 온도와 약한 코스에 맞췄습니다. 새 옷이나 물 빠짐이 걱정되는 옷은 따로 빠세요." }));
   return card;
 }
 
@@ -437,7 +470,7 @@ function showCloth(data, thumb) {
     box.append(el("div", { className: "card" }, el("p", { className: "notice", textContent: data.message })));
     return [];
   }
-  if (data.items.length > 1) box.append(loadsCard(data.items.map(i => ({ title: i.garment, profile: i.profile }))));
+  if (data.items.length > 1) box.append(planCard(data.items.map(i => ({ title: i.garment, profile: i.profile, guide: i.guide }))));
   data.items.forEach((item, i) => {
     const card = el("div", { className: "card" });
     card.append(el("h2", { textContent: data.items.length > 1 ? `${i + 1}. ${item.garment}` : item.garment }));
@@ -509,6 +542,7 @@ const picked = new Set();
 $("pickMode").addEventListener("click", () => {
   picking = !picking;
   picked.clear();
+  $("loadsBox").replaceChildren();
   $("pickMode").setAttribute("aria-pressed", picking);
   renderHistory();
 });
@@ -526,7 +560,7 @@ function renderHistory() {
     if (picking) {
       const check = el("input", { type: "checkbox", checked: picked.has(entry.id) });
       check.setAttribute("aria-label", entry.title + " 고르기");
-      check.addEventListener("change", () => { check.checked ? picked.add(entry.id) : picked.delete(entry.id); renderLoads(list); });
+      check.addEventListener("change", () => { check.checked ? picked.add(entry.id) : picked.delete(entry.id); updatePlanBtn(); });
       row.append(check);
     }
     row.append(entry.thumb ? el("img", { src: entry.thumb, alt: "" }) : el("div", { className: "noimg" }));
@@ -545,14 +579,21 @@ function renderHistory() {
     row.append(el("details", {}, summary, profileChips(entry.profile), el("p", { className: "guide", textContent: entry.guide || "" }), el("div", { className: "actions" }, rename, remove)));
     box.append(row);
   }
-  renderLoads(list);
+  updatePlanBtn();
 }
 
-function renderLoads(list) {
-  $("loadsBox").replaceChildren();
-  if (!picking || picked.size < 2) return;
-  $("loadsBox").append(loadsCard(list.filter(e => picked.has(e.id)).map(e => ({ title: e.title, profile: e.profile }))));
+function updatePlanBtn() {
+  $("planBtn").hidden = !picking;
+  document.body.classList.toggle("picking", picking);
+  $("planBtn").disabled = picked.size === 0;
+  $("planBtn").textContent = picked.size ? `${picked.size}개 빠는 방법 보기` : "빠는 방법 보기";
 }
+
+$("planBtn").addEventListener("click", () => {
+  const chosen = loadHistory().filter(e => picked.has(e.id)).map(e => ({ title: e.title, profile: e.profile, guide: e.guide }));
+  $("loadsBox").replaceChildren(planCard(chosen));
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
 
 /* ---------- 재질 목록 ---------- */
 function materialCard(m) {
