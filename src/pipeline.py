@@ -24,7 +24,9 @@ SAMPLES = {
     "unclear": {"name": "일부 기호를 못 읽은 경우", "codes": ["111", UNKNOWN, "308", "602"]},
 }
 
-FIND_PROMPT = """옷 라벨 사진이다. 두 가지를 답해라.
+FIND_PROMPT = """사진을 보고 세 가지를 답해라.
+- kind: 세탁 기호나 혼용률이 적힌 옷 라벨(케어 라벨)을 찍은 사진이면 "라벨", 옷 자체를 찍은 사진이면 "옷", 둘 다 아니면 "기타".
+  옷 전체가 보이고 라벨이 작게 달려 있기만 하면 "옷"이다. 아래 두 항목은 "라벨"일 때만 의미가 있다.
 - rotate: 라벨의 글자가 똑바로 읽히려면 사진을 시계 방향으로 몇 도 돌려야 하는지. 이미 똑바르면 0, 위아래가 뒤집혀 있으면 180.
 - box: 세탁 기호(물통, 삼각형, 다리미, 원 같은 그림)가 모여 있는 영역 전체를 [ymin, xmin, ymax, xmax]로, 이 사진 그대로의 좌표를 0~1000 범위로 적는다. 기호가 없으면 빈 목록.
 """
@@ -68,28 +70,50 @@ def load_labels() -> list[dict]:
         return [dict(row) for row in rows]
 
 
-def prepare(image: bytes, log=print) -> bytes:
-    """사진을 똑바로 세우고 세탁 기호 부분만 크게 잘라낸다. 실패하면 원래 사진을 쓴다."""
+KINDS = {"라벨": "label", "옷": "cloth", "기타": "none"}
+
+
+def locate(image: bytes, log=print) -> dict:
+    """사진 종류(라벨/옷/기타)와 라벨의 방향, 기호 위치를 한 번에 묻는다.
+
+    Pillow가 없거나 API가 실패하면 kind는 None이다.
+    """
     try:
         from PIL import Image, ImageOps
     except ImportError:
         log("Pillow가 없어 방향 보정과 자르기를 건너뜀")
-        return image
+        return {"kind": None, "picture": None}
     picture = ImageOps.exif_transpose(Image.open(io.BytesIO(image))).convert("RGB")
     schema = {
         "type": "object",
         "properties": {
+            "kind": {"type": "string", "enum": list(KINDS)},
             "rotate": {"type": "string", "enum": ["0", "90", "180", "270"]},
             "box": {"type": "array", "items": {"type": "integer"}},
         },
-        "required": ["rotate", "box"],
+        "required": ["kind", "rotate", "box"],
     }
     try:
         answer = gemini.ask_json([{"text": FIND_PROMPT}, gemini.image_part(to_jpeg(picture))], schema, log)
-        degrees, box = int(answer["rotate"]), [int(v) for v in answer["box"]]
+        return {
+            "kind": KINDS.get(answer.get("kind")),
+            "picture": picture,
+            "degrees": int(answer["rotate"]),
+            "box": [int(v) for v in answer["box"]],
+        }
     except (gemini.GeminiError, KeyError, TypeError, ValueError):
-        log("방향과 기호 위치를 알아내지 못해 원래 사진을 그대로 사용")
+        log("사진 종류와 기호 위치를 알아내지 못함")
+        return {"kind": None, "picture": None}
+
+
+def prepare(image: bytes, log=print, found: dict | None = None) -> bytes:
+    """사진을 똑바로 세우고 세탁 기호 부분만 크게 잘라낸다. 실패하면 원래 사진을 쓴다."""
+    found = found or locate(image, log)
+    if found["picture"] is None:
+        log("원래 사진을 그대로 사용")
         return image
+    from PIL import Image
+    picture, degrees, box = found["picture"], found["degrees"], found["box"]
 
     width, height = picture.size
     if len(box) == 4 and box[0] < box[2] and box[1] < box[3]:
@@ -119,9 +143,9 @@ def to_jpeg(picture) -> bytes:
     return buffer.getvalue()
 
 
-def read_symbols(image: bytes, log=print) -> list[str]:
+def read_symbols(image: bytes, log=print, found: dict | None = None) -> list[str]:
     """사진 속 기호의 특징을 비전 API로 읽고, 규칙으로 KS 번호를 정한다."""
-    image = prepare(image, log)
+    image = prepare(image, log, found)
     schema = {
         "type": "object",
         "properties": {
@@ -224,14 +248,14 @@ def wash_profile(matched: list[dict]) -> dict:
     return {"temp": wash.get("max_temp"), "course": course, "color": "모름"}
 
 
-def analyze(image: bytes, sample: str = "tshirt", log=print) -> dict:
+def analyze(image: bytes, sample: str = "tshirt", log=print, found: dict | None = None) -> dict:
     mock = not gemini.has_key()
     log("[1/3] 기호 읽기")
     if mock:
         log("API 키가 없어 mock 예시 결과를 사용")
         codes = list(SAMPLES[sample]["codes"])
     else:
-        codes = read_symbols(image, log)
+        codes = read_symbols(image, log, found)
     log("[2/3] 라벨 DB 대조")
     matched, unknown = match_labels(codes)
     log(f"DB에서 찾음 {len(matched)}개, 확인 필요 {len(unknown)}개")
@@ -254,3 +278,33 @@ def analyze(image: bytes, sample: str = "tshirt", log=print) -> dict:
         "warning": warning,
         "profile": wash_profile(matched),
     }
+
+
+def auto(image: bytes, kind: str = "auto", sample: str = "tshirt", name: str = "", log=print) -> dict:
+    """사진이 라벨인지 옷인지 가려서 알맞은 분석으로 보낸다.
+
+    kind가 "label"이나 "cloth"면 가리지 않고 그대로 분석한다(사용자가 고쳐 고른 경우).
+    """
+    import materials  # materials가 pipeline을 쓰지 않으므로 순환 import는 없다.
+
+    found = None
+    if kind == "auto":
+        if not gemini.has_key():
+            # mock에서는 사진을 볼 수 없으니 파일 이름으로 정한다.
+            kind = "label" if re.search(r"label|라벨|tag", name, re.I) else "cloth"
+            log(f"mock: 파일 이름으로 {'라벨' if kind == 'label' else '옷'} 사진으로 판단")
+        else:
+            log("사진 종류 확인 (라벨 / 옷)")
+            found = locate(image, log)
+            kind = found["kind"] or "cloth"
+            if found["kind"] is None:
+                log("종류를 알아내지 못해 옷 사진으로 처리")
+            elif kind == "none":
+                log("옷이나 라벨이 보이지 않음")
+                return {"kind": "none", "message": "사진에서 옷이나 세탁 라벨을 찾지 못했습니다. 옷이나 라벨이 잘 보이게 다시 찍어 주세요."}
+            else:
+                log(f"판단: {'라벨' if kind == 'label' else '옷'} 사진")
+    if kind == "label":
+        usable = found if found and found["kind"] == "label" else None
+        return {"kind": "label", "data": analyze(image, sample, log, usable)}
+    return {"kind": "cloth", "data": materials.guess_material(image, log)}

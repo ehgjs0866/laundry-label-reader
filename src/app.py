@@ -13,7 +13,7 @@ import socket
 
 import gemini
 import materials
-from pipeline import SAMPLES, analyze, load_labels
+from pipeline import SAMPLES, analyze, auto, load_labels
 
 # 같은 네트워크의 다른 기기에서도 열리도록 모든 네트워크에서 받는다. --local로 실행하면 이 PC에서만 열린다.
 HOST = "127.0.0.1" if "--local" in sys.argv else "0.0.0.0"
@@ -87,9 +87,14 @@ class Handler(BaseHTTPRequestHandler):
         url = urlparse(self.path)
         # 본문을 읽지 않고 거절할 때도 있으므로 연결은 매번 닫는다.
         self.close_connection = True
-        if url.path not in ("/api/analyze", "/api/material"):
+        if url.path not in ("/api/analyze", "/api/material", "/api/photo"):
             return self.send_json(404, {"error": "없는 주소입니다."})
-        sample = parse_qs(url.query).get("sample", ["tshirt"])[0]
+        query = parse_qs(url.query)
+        sample = query.get("sample", ["tshirt"])[0]
+        kind = query.get("kind", ["auto"])[0]
+        name = query.get("name", [""])[0][:200]
+        if kind not in ("auto", "label", "cloth"):
+            return self.send_json(400, {"error": "없는 종류입니다."})
         if sample not in SAMPLES:
             return self.send_json(400, {"error": "없는 예시입니다."})
         try:
@@ -101,7 +106,9 @@ class Handler(BaseHTTPRequestHandler):
         image = self.rfile.read(max(length, 0))
         if not is_image(image):
             return self.send_json(400, {"error": "JPG, PNG, WebP 사진을 올려주세요."})
-        if url.path == "/api/material":
+        if url.path == "/api/photo":  # 라벨인지 옷인지 알아서 가린다
+            self.stream_analysis(image, lambda log: auto(image, kind, sample, name, log))
+        elif url.path == "/api/material":
             self.stream_analysis(image, lambda log: materials.guess_material(image, log))
         else:
             self.stream_analysis(image, lambda log: analyze(image, sample, log))

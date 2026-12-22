@@ -50,9 +50,7 @@
   .pick-cloth { background: var(--accent-soft); color: var(--accent-dark); }
   .pick-label { background: var(--warm-soft); color: var(--warm); }
   .link { display: block; margin: 14px auto 0; border: 0; background: none; color: var(--accent-dark); text-decoration: underline; font-size: 14px; padding: 8px; }
-  .sheet h2 { text-align: center; margin-bottom: 12px; }
-  .sheet .picked { display: block; width: 96px; height: 96px; object-fit: cover; border-radius: 16px; margin: 0 auto 14px; }
-  .sheet select { width: 100%; margin-top: 12px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font-size: 14px; }
+  .sheet select { width: 100%; margin-top: 16px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font-size: 14px; }
 
   /* 재질 */
   .search { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 14px; background: var(--card); border: 1px solid var(--line); border-radius: 24px; color: var(--sub); }
@@ -81,6 +79,7 @@
   .empty .icon { width: 48px; height: 48px; stroke-width: 1.5; color: #c7beb1; }
   .shot { display: flex; gap: 12px; align-items: center; }
   .shot img { width: 72px; height: 72px; object-fit: cover; border-radius: 14px; flex: none; background: #eee; }
+  .switch { margin-top: 4px; padding: 6px 0; border: 0; background: none; color: var(--accent-dark); text-decoration: underline; font-size: 13px; }
   .status { display: flex; align-items: center; gap: 8px; font-weight: 500; }
   .spin { width: 18px; height: 18px; border: 3px solid var(--accent-soft); border-top-color: var(--accent); border-radius: 50%; animation: spin .9s linear infinite; flex: none; }
   @keyframes spin { to { transform: rotate(360deg); } }
@@ -143,6 +142,7 @@
   <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
   <symbol id="i-shirt" viewBox="0 0 24 24"><path d="M8 3l-5 3 2 5 3-1v11h8V10l3 1 2-5-5-3"/><path d="M8 3a4 4 0 0 0 8 0"/></symbol>
   <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 9"/></symbol>
   <symbol id="i-basket" viewBox="0 0 24 24"><path d="M4 9h16l-2 11H6z"/><path d="M9 9l3-5 3 5"/></symbol>
 </svg>
 
@@ -165,20 +165,12 @@
     </div>
   </section>
 
-  <!-- 옷 사진 결과 -->
-  <section id="view-cloth" hidden>
-    <h1>옷 사진</h1>
-    <div class="card shot" id="clothShot" hidden><img id="clothImg" alt="보낸 옷 사진"><p class="status" id="clothStatus"></p></div>
-    <p class="error" id="clothError" role="alert" hidden></p>
-    <div id="clothResult"></div>
-  </section>
-
-  <!-- 라벨 사진 결과 -->
-  <section id="view-label" hidden>
-    <h1>라벨 사진</h1>
-    <div class="card shot" id="labelShot" hidden><img id="labelImg" alt="보낸 라벨 사진"><p class="status" id="labelStatus"></p></div>
-    <p class="error" id="labelError" role="alert" hidden></p>
-    <div id="labelResult"></div>
+  <!-- 사진 결과: 라벨인지 옷인지 서버가 가린다 -->
+  <section id="view-photo" hidden>
+    <h1 id="photoTitle">사진 분석</h1>
+    <div class="card shot"><img id="photoImg" alt="보낸 사진"><div><p class="status" id="photoStatus"></p><button class="switch" id="switchKind" type="button" hidden></button></div></div>
+    <p class="error" id="photoError" role="alert" hidden></p>
+    <div id="photoResult"></div>
   </section>
 
   <!-- 기록 -->
@@ -209,13 +201,11 @@
 <div class="dim" id="dim" hidden></div>
 <div class="sheet" id="sheet" role="dialog" aria-label="촬영할 대상" hidden>
   <div class="grabber"></div>
-  <div id="pickedBox" hidden><img class="picked" id="pickedImg" alt="고른 사진"><h2>이 사진은?</h2></div>
   <div class="pick">
-    <button class="pick-cloth" id="pickCloth" type="button"><svg class="icon"><use href="#i-shirt"/></svg>옷</button>
-    <button class="pick-label" id="pickLabel" type="button"><svg class="icon"><use href="#i-tag"/></svg>라벨</button>
+    <button class="pick-cloth" id="pickCamera" type="button"><svg class="icon"><use href="#i-camera"/></svg>카메라</button>
+    <button class="pick-label" id="pickAlbum" type="button"><svg class="icon"><use href="#i-image"/></svg>앨범</button>
   </div>
   <select id="sample" aria-label="예시 라벨" hidden></select>
-  <button class="link" id="albumToggle" type="button">앨범에서 고르기</button>
 </div>
 
 <!-- display:none 파일 칸은 일부 휴대폰 브라우저에서 .click()이 막혀서 화면 밖에 숨긴다 -->
@@ -247,63 +237,43 @@ function addLog(text) {
 }
 
 /* ---------- 화면 전환 ---------- */
-const VIEWS = ["material", "cloth", "label", "history"];
+const VIEWS = ["material", "photo", "history"];
 function showView(name) {
   for (const v of VIEWS) $("view-" + v).hidden = v !== name;
   for (const [id, view] of [["nav-material", "material"], ["nav-history", "history"]]) {
     if (name === view) $(id).setAttribute("aria-current", "page");
     else $(id).removeAttribute("aria-current");
   }
-  $("logBox").hidden = !(name === "cloth" || name === "label") || !$("log").childElementCount;
+  $("logBox").hidden = name !== "photo" || !$("log").childElementCount;
   if (name === "history") renderHistory();
   window.scrollTo(0, 0);
 }
 $("nav-material").addEventListener("click", () => showView("material"));
 $("nav-history").addEventListener("click", () => showView("history"));
 
-/* ---------- 촬영 시트 ---------- */
-// 카메라: 옷/라벨을 고르면 바로 카메라가 열린다.
-// 앨범: 먼저 사진을 고르고, 그다음 옷/라벨을 고른다.
-let pendingKind = "cloth", albumFile = null;
-function openSheet(open, file = null) {
-  albumFile = file;
-  $("pickedBox").hidden = !file;
-  $("albumToggle").hidden = !!file;
-  if (file) $("pickedImg").src = URL.createObjectURL(file);
+/* ---------- 촬영 시트: 카메라 / 앨범 ---------- */
+function openSheet(open) {
   $("sheet").hidden = $("dim").hidden = !open;
-  if (open) $("pickCloth").focus();
+  if (open) $("pickCamera").focus();
 }
 $("fab").addEventListener("click", () => openSheet(true));
 $("dim").addEventListener("click", () => openSheet(false));
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("sheet").hidden) openSheet(false); });
-$("albumToggle").addEventListener("click", () => {
-  openSheet(false);
-  $("albumInput").click();
-});
-function choose(kind) {
-  const file = albumFile;
-  openSheet(false);
-  if (file) run(kind, file);
-  else { pendingKind = kind; $("cameraInput").click(); }
+$("pickCamera").addEventListener("click", () => { openSheet(false); $("cameraInput").click(); });
+$("pickAlbum").addEventListener("click", () => { openSheet(false); $("albumInput").click(); });
+for (const id of ["cameraInput", "albumInput"]) {
+  $(id).addEventListener("change", () => {
+    const file = $(id).files[0];
+    $(id).value = "";
+    if (file) run(file);
+  });
 }
-$("pickCloth").addEventListener("click", () => choose("cloth"));
-$("pickLabel").addEventListener("click", () => choose("label"));
-$("cameraInput").addEventListener("change", () => {
-  const file = $("cameraInput").files[0];
-  $("cameraInput").value = "";
-  if (file) run(pendingKind, file);
-});
-$("albumInput").addEventListener("change", () => {
-  const file = $("albumInput").files[0];
-  $("albumInput").value = "";
-  if (file) openSheet(true, file);
-});
 
 /* ---------- 서버 ---------- */
 fetch("/api/config").then(r => r.json()).then(config => {
   $("mock").hidden = $("sample").hidden = !config.mock;
   for (const s of config.samples) $("sample").add(new Option("예시 라벨: " + s.name, s.id));
-}).catch(() => showErr("labelError", "서버에 연결할 수 없습니다. 실행 창이 켜져 있는지 확인하세요."));
+}).catch(() => {});
 
 // 휴대폰 사진은 크므로 긴 변을 줄인다. 기록용 썸네일도 같은 방법으로 만든다.
 async function shrink(file, side) {
@@ -338,23 +308,28 @@ async function post(url, photo) {
   return last || { error: "서버 연결이 중간에 끊겼습니다. 실행 창을 확인하세요." };
 }
 
-let busy = false;
-async function run(kind, file) {
+// 사진을 보내 분석한다. kind: "auto"(서버가 라벨/옷을 가림), "label", "cloth"
+let busy = false, lastFile = null, lastThumb = "", lastSaved = [];
+async function run(file, kind = "auto") {
   if (busy) return;
   busy = true;
-  showView(kind);
-  const [shot, img, status, errorId, result] = [kind + "Shot", kind + "Img", kind + "Status", kind + "Error", kind + "Result"];
-  $(result).replaceChildren();
-  showErr(errorId, "");
-  $(img).src = URL.createObjectURL(file);
-  $(shot).hidden = false;
+  showView("photo");
+  $("photoTitle").textContent = "사진 분석";
+  $("photoResult").replaceChildren();
+  $("switchKind").hidden = true;
+  showErr("photoError", "");
+  if (file !== lastFile) {
+    lastFile = file;
+    lastSaved = [];
+    $("photoImg").src = URL.createObjectURL(file);
+  }
   $("log").replaceChildren();
   $("logBox").hidden = false;
   $("logDetails").open = false;
-  const busyText = kind === "cloth" ? "옷을 살펴보는 중" : "라벨을 읽는 중";
+  const busyText = { auto: "사진을 살펴보는 중", label: "라벨을 읽는 중", cloth: "옷을 살펴보는 중" }[kind];
   const start = Date.now();
   const tick = () => {
-    $(status).replaceChildren(el("span", { className: "spin" }), `${busyText}… ${Math.floor((Date.now() - start) / 1000)}초`);
+    $("photoStatus").replaceChildren(el("span", { className: "spin" }), `${busyText}… ${Math.floor((Date.now() - start) / 1000)}초`);
   };
   tick();
   const timer = setInterval(tick, 1000);
@@ -362,30 +337,45 @@ async function run(kind, file) {
   try {
     addLog(`${now()} 사진: ${file.name} (${Math.round(file.size / 1024)}KB)`);
     const photo = await toBlob(await shrink(file, 2048), 0.92);
-    const thumb = (await shrink(file, 160)).toDataURL("image/jpeg", 0.7);
+    if (kind === "auto") lastThumb = (await shrink(file, 160)).toDataURL("image/jpeg", 0.7);
     addLog(`${now()} 크기 조정 ${Math.round(photo.size / 1024)}KB, 서버로 전송`);
     failure = "서버에 연결할 수 없습니다. 실행 창이 켜져 있는지 확인하세요.";
-    const url = kind === "cloth" ? "/api/material" : "/api/analyze?sample=" + encodeURIComponent($("sample").value);
-    const data = await post(url, photo);
+    const query = new URLSearchParams({ kind, sample: $("sample").value || "tshirt", name: file.name || "" });
+    const data = await post("/api/photo?" + query, photo);
     clearInterval(timer);
     if (data.error) {
-      $(status).textContent = "실패";
-      showErr(errorId, data.error);
+      $("photoStatus").textContent = "실패";
+      showErr("photoError", data.error);
       $("logDetails").open = true;
-    } else {
-      const saved = kind === "cloth" ? showCloth(data.result, thumb) : showLabel(data.result, thumb);
-      $(status).textContent = saved ? "완료 · 기록에 저장함" : "완료";
+      return;
     }
+    const result = data.result;
+    // 다시 분석했으면 먼저 저장했던 기록은 지운다.
+    if (lastSaved.length) writeHistory(loadHistory().filter(e => !lastSaved.includes(e.id)));
+    lastSaved = [];
+    if (result.kind === "none") {
+      $("photoStatus").textContent = "옷이나 라벨을 찾지 못함";
+      $("photoResult").append(el("div", { className: "card" }, el("p", { className: "notice", textContent: result.message })));
+    } else {
+      $("photoTitle").textContent = result.kind === "label" ? "라벨 사진" : "옷 사진";
+      lastSaved = result.kind === "label" ? showLabel(result.data, lastThumb) : showCloth(result.data, lastThumb);
+      $("photoStatus").textContent = lastSaved.length ? "완료 · 기록에 저장함" : "완료";
+    }
+    const other = result.kind === "label" ? "cloth" : "label";
+    $("switchKind").textContent = result.kind === "none" ? "라벨로 보기 · 옷으로 보기는 아래에서" : `${other === "label" ? "라벨" : "옷"} 사진으로 다시 보기`;
+    $("switchKind").dataset.kind = other;
+    $("switchKind").hidden = result.kind === "none";
   } catch (error) {
     clearInterval(timer);
     addLog(`${now()} 화면 쪽 오류: ${error}`);
-    $(status).textContent = "실패";
-    showErr(errorId, failure);
+    $("photoStatus").textContent = "실패";
+    showErr("photoError", failure);
     $("logDetails").open = true;
   } finally {
     busy = false;
   }
 }
+$("switchKind").addEventListener("click", () => { if (lastFile) run(lastFile, $("switchKind").dataset.kind); });
 
 /* ---------- 같이 빨기 묶기 ---------- */
 // profile: {temp, course(일반/약하게/손세탁/세탁소/확인 필요), color(흰색·밝은색/진한색/섞임/모름)}
@@ -442,10 +432,10 @@ function profileChips(p) {
 
 /* ---------- 옷 사진 결과 ---------- */
 function showCloth(data, thumb) {
-  const box = $("clothResult");
+  const box = $("photoResult");
   if (!data.items.length) {
     box.append(el("div", { className: "card" }, el("p", { className: "notice", textContent: data.message })));
-    return false;
+    return [];
   }
   if (data.items.length > 1) box.append(loadsCard(data.items.map(i => ({ title: i.garment, profile: i.profile }))));
   data.items.forEach((item, i) => {
@@ -458,8 +448,8 @@ function showCloth(data, thumb) {
     box.append(card);
   });
   const end = el("div", { className: "card" }, el("p", { className: "notice", textContent: data.message }));
-  const next = el("button", { className: "btn", type: "button" }, "라벨로 확인하기");
-  next.addEventListener("click", () => choose("label"));
+  const next = el("button", { className: "btn", type: "button" }, "라벨 찍어서 확인하기");
+  next.addEventListener("click", () => $("cameraInput").click());
   end.append(next);
   box.append(end);
   const time = Date.now();
@@ -468,7 +458,7 @@ function showCloth(data, thumb) {
     guide: item.guide, profile: item.profile, thumb,
   }));
   saveHistory(entries);
-  return entries.length > 0;
+  return entries.map(e => e.id);
 }
 
 /* ---------- 라벨 사진 결과 ---------- */
@@ -491,13 +481,14 @@ function showLabel(data, thumb) {
   const symbols = el("ul", { className: "symbols", style: "margin-top:8px" });
   for (const l of data.matched) symbolRow(symbols, `${l.code} · ${l.category_name}`, l.name, l.image);
   for (const _ of data.unknown) symbolRow(symbols, "확인 필요", "읽지 못한 기호");
-  $("labelResult").append(card, el("div", { className: "card" }, el("details", { className: "more" }, el("summary", { textContent: `읽은 기호 ${data.codes.length}개` }), symbols)));
-  if (!data.matched.length) return false;
+  $("photoResult").append(card, el("div", { className: "card" }, el("details", { className: "more" }, el("summary", { textContent: `읽은 기호 ${data.codes.length}개` }), symbols)));
+  if (!data.matched.length) return [];
   const time = Date.now();
   const date = new Date(time);
-  saveHistory([{ id: String(time), time, kind: "label", title: `라벨 ${date.getMonth() + 1}/${date.getDate()} ${date.toTimeString().slice(0, 5)}`,
+  const id = String(time);
+  saveHistory([{ id, time, kind: "label", title: `라벨 ${date.getMonth() + 1}/${date.getDate()} ${date.toTimeString().slice(0, 5)}`,
     guide: data.guide, profile: data.profile, thumb }]);
-  return true;
+  return [id];
 }
 
 /* ---------- 기록 (이 휴대폰 브라우저에만 저장) ---------- */
