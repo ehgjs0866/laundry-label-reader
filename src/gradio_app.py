@@ -1,6 +1,6 @@
 """Gradio로 휴대폰 카메라 화면을 열고, 분석은 pipeline.analyze에 맡긴다.
 
-    python src/gradio_app.py          같은 와이파이 또는 Tailscale에서만
+    python src/gradio_app.py          같은 와이파이에서만
     python src/gradio_app.py --share  인터넷 어디서나 열리는 https 링크도 만든다
 """
 import io

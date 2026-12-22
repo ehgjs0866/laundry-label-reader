@@ -18,7 +18,7 @@
 
 ## 실행 (Windows)
 
-Python 3.9 이상이 필요합니다. 휴대폰용 QR 그림을 만드는 `qrcode` 패키지는 `run.bat`이 처음에 설치합니다.
+Python 3.9 이상이 필요하고, 따로 설치할 패키지는 없습니다.
 
 1. `run.bat`을 실행하면 PC 브라우저에서 http://127.0.0.1:8000 이 열립니다.
 2. [Google AI Studio](https://aistudio.google.com/apikey)에서 API 키를 만듭니다.
@@ -28,14 +28,13 @@ Python 3.9 이상이 필요합니다. 휴대폰용 QR 그림을 만드는 `qrcod
 
 macOS나 Linux에서는 `.env.example`을 `.env`로 복사하고 `python3 src/app.py`를 실행하세요.
 
-## 휴대폰에서 쓰기
+## 다른 기기에서 쓰기
 
-`run.bat`만 켜 두면 휴대폰에서 바로 열 수 있습니다. PC 화면 맨 위의 **QR을 휴대폰 카메라로 찍거나**, 실행 창에 나온 짧은 주소를 Chrome에 입력하세요.
+화면 맨 아래에 이 페이지 링크가 있습니다. **복사**를 눌러 휴대폰 등 다른 기기의 브라우저에 붙여넣으면 됩니다.
 
-- 같은 와이파이: `http://192.168.x.x:8000`
-- Tailscale(PC와 휴대폰 모두 켜짐): `http://PC이름:8000`. 어디서든 열립니다.
-
-처음 실행할 때 Windows 방화벽 창이 뜨면 "개인 네트워크"를 허용하세요. 같은 와이파이의 다른 사람도 주소를 알면 열 수 있고 그때도 내 API 키 사용량이 나갑니다. 이 PC에서만 쓰려면 `run.bat --local`로 실행하세요.
+- PC에서 `run.bat`으로 띄웠다면 같은 와이파이의 기기에서 `http://192.168.x.x:8000/` 형태의 링크로 열립니다. 처음 실행할 때 Windows 방화벽 창이 뜨면 "개인 네트워크"를 허용하세요.
+- 같은 네트워크의 다른 사람도 링크를 알면 열 수 있고, 그때도 내 API 키 사용량이 나갑니다. 이 PC에서만 쓰려면 `run.bat --local`로 실행하세요.
+- 서버에 올려 배포하면 그 사이트 주소가 그대로 링크로 나옵니다.
 
 ## Gradio 화면으로 쓰기
 
@@ -51,7 +50,6 @@ macOS나 Linux에서는 `.env.example`을 `.env`로 복사하고 `python3 src/ap
 | `src/app.py` | 웹 서버 |
 | `src/pipeline.py` | 기호 읽기 → DB 대조 → 세탁법 생성, 프롬프트 |
 | `src/materials.py` | 재질 목록, 옷 사진으로 재질 추측·세탁법 생성 |
-| `src/phone.py` | 휴대폰 주소와 QR 만들기 |
 | `src/symbols.py` | 모델이 적은 기호 특징을 KS 번호로 바꾸는 규칙 |
 | `src/gemini.py` | Gemini API 호출 |
 | `src/gradio_app.py` | Gradio 화면 (카메라 촬영) |

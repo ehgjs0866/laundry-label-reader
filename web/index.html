@@ -59,11 +59,11 @@
   .candidate { margin: 6px 0 0; font-size: 14px; color: #4d656f; }
   .candidate b { color: #17323d; }
   .secondary { color: #0b6680; background: #fff; border: 2px solid #0b6680; }
-  #phoneBox h2 { margin-bottom: 6px; }
-  #phoneLinks { display: flex; flex-wrap: wrap; gap: 16px; }
-  #phoneLinks figure { margin: 0; text-align: center; font-size: 14px; }
-  #phoneLinks svg { width: 168px; height: 168px; display: block; margin: 0 auto 6px; }
-  #phoneLinks code { font-size: 15px; font-weight: bold; }
+  footer { margin: 24px 0 8px; font-size: 14px; color: #4d656f; }
+  footer label { margin: 0 0 6px; font-size: 14px; }
+  .share { display: flex; gap: 8px; }
+  .share input { flex: 1; min-width: 0; margin: 0; font-size: 15px; }
+  .share button { width: auto; margin: 0; padding: 0 16px; font-size: 15px; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -71,12 +71,6 @@
 <main>
   <h1>세탁법 찾기</h1>
   <p class="notice" id="mock" hidden>API 키가 없어 mock으로 동작합니다. 사진을 실제로 읽지 않고 예시 결과를 보여줍니다. 키는 .env 파일에 넣으면 됩니다.</p>
-
-  <section id="phoneBox" hidden>
-    <h2>휴대폰으로 열기</h2>
-    <p class="tip">휴대폰 카메라로 QR을 찍거나 주소를 Chrome에 입력하세요. 이 상자는 PC에서만 보입니다.</p>
-    <div id="phoneLinks"></div>
-  </section>
 
   <nav role="tablist">
     <button role="tab" id="tab-material" aria-controls="panel-material" aria-selected="true">1. 재질로 찾기<small>재질을 알 때</small></button>
@@ -157,6 +151,13 @@
     <h2>진행 로그</h2>
     <div id="log" role="log"></div>
   </section>
+  <footer>
+    <label for="shareUrl">이 페이지 링크</label>
+    <div class="share">
+      <input id="shareUrl" type="text" readonly onclick="this.select()">
+      <button id="shareCopy" type="button">복사</button>
+    </div>
+  </footer>
 </main>
 <script>
 const $ = id => document.getElementById(id);
@@ -318,20 +319,23 @@ async function sendPhoto({ file, url, button, busyText, idleText, showErr, onRes
   }
 }
 
-// PC에서 열었을 때만 휴대폰 주소와 QR을 보여준다.
-fetch("/api/phone").then(r => r.json()).then(data => {
-  for (const link of data.links) {
-    const box = document.createElement("figure");
-    box.innerHTML = link.qr;  // 서버가 만든 QR 그림
-    const caption = document.createElement("figcaption");
-    const url = document.createElement("code");
-    url.textContent = link.url.replace("http://", "");
-    caption.append(link.via, document.createElement("br"), url);
-    box.append(caption);
-    $("phoneLinks").append(box);
+// 화면 아래 공유 링크. PC에서 127.0.0.1로 열었으면 다른 기기가 여는 주소를 서버에 묻는다.
+function setShare(url) { $("shareUrl").value = url; }
+setShare(location.origin + "/");
+if (["127.0.0.1", "localhost", "[::1]"].includes(location.hostname)) {
+  fetch("/api/address").then(r => r.json()).then(d => { if (d.url) setShare(d.url); }).catch(() => {});
+}
+$("shareCopy").addEventListener("click", async () => {
+  const done = () => { $("shareCopy").textContent = "복사됨"; setTimeout(() => { $("shareCopy").textContent = "복사"; }, 1500); };
+  try {
+    await navigator.clipboard.writeText($("shareUrl").value);
+    done();
+  } catch {
+    // http 주소에서는 clipboard API가 막혀 있어 예전 방식으로 복사한다.
+    $("shareUrl").select();
+    if (document.execCommand("copy")) done();
   }
-  $("phoneBox").hidden = !data.links.length;
-}).catch(() => {});
+});
 
 // 탭
 const tabs = ["material", "cloth", "label"];
