@@ -10,237 +10,201 @@
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; background: #eef3f5; color: #17323d; font: 16px/1.6 "Malgun Gothic", "Noto Sans KR", sans-serif; word-break: keep-all; }
-  main { max-width: 640px; margin: 0 auto; padding: 32px 16px 64px; }
-  h1 { font-size: 26px; margin: 0 0 12px; }
-  h2 { font-size: 17px; margin: 0 0 10px; }
-  section { background: #fff; border-radius: 10px; padding: 20px; margin-top: 16px; }
-  .notice, #warning { background: #fff3d1; color: #5c4300; border-radius: 8px; padding: 10px 14px; margin: 0; }
-  label { display: block; font-weight: bold; margin: 14px 0 6px; }
-  label[for="photo"], label[for="clothPhoto"], .camera { margin-top: 0; }
-  input, select { width: 100%; font: inherit; padding: 9px; border: 1px solid #9db0b8; border-radius: 6px; background: #fff; }
-  .camera { display: none; margin-bottom: 14px; padding: 14px; text-align: center; color: #fff; background: #17323d; border-radius: 6px; cursor: pointer; }
-  .camera:focus-within { outline: 3px solid #6db7cc; }
-  .camera input { position: absolute; width: 1px; height: 1px; padding: 0; opacity: 0; }
-  @media (pointer: coarse) { .camera { display: block; } }
-  #preview, #clothPreview { display: block; max-width: 100%; max-height: 260px; margin-top: 12px; border-radius: 6px; }
-  button { width: 100%; margin-top: 18px; padding: 12px; font: inherit; font-weight: bold; color: #fff; background: #0b6680; border: 0; border-radius: 6px; cursor: pointer; }
-  button:disabled { background: #6f858e; cursor: default; }
-  #error, #clothError { color: #a82313; margin: 12px 0 0; }
+  main { max-width: 640px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 24px; margin: 0 0 12px; }
+  h2 { font-size: 17px; margin: 0 0 8px; }
+  section { background: #fff; border-radius: 10px; padding: 18px; margin-top: 12px; }
+  .notice, .warning { background: #fff3d1; color: #5c4300; border-radius: 8px; padding: 10px 14px; margin: 0; font-size: 15px; }
+  .tip { margin: 0 0 10px; color: #4d656f; font-size: 14px; }
+  input, select { width: 100%; font: inherit; padding: 10px; border: 1px solid #9db0b8; border-radius: 6px; background: #fff; }
+  button { font: inherit; font-weight: bold; color: #fff; background: #0b6680; border: 0; border-radius: 8px; cursor: pointer; }
+
+  /* 탭 */
+  nav { display: flex; gap: 6px; }
+  nav button { flex: 1; padding: 11px 4px; color: #17323d; background: #d7e3e8; }
+  nav button[aria-selected="true"] { color: #fff; background: #0b6680; }
+
+  /* 사진 찍기: 큰 버튼 하나 + 앨범 링크 */
+  .shoot { display: block; padding: 22px 12px; text-align: center; font-size: 18px; font-weight: bold; color: #fff; background: #0b6680; border-radius: 10px; cursor: pointer; }
+  .shoot:focus-within, .album:focus-within { outline: 3px solid #6db7cc; }
+  .shoot.busy { background: #6f858e; cursor: default; pointer-events: none; }
+  .album { display: block; margin-top: 10px; text-align: center; font-size: 14px; color: #0b6680; text-decoration: underline; cursor: pointer; }
+  .shoot input, .album input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .preview { display: block; max-width: 100%; max-height: 220px; margin: 12px auto 0; border-radius: 8px; }
+  .sample { margin-top: 12px; font-size: 14px; }
+  .error { color: #a82313; margin: 12px 0 0; }
+
+  /* 재질 목록 */
+  .material { border-top: 1px solid #dfe7ea; padding: 10px 0; }
+  .material:first-child { border-top: 0; }
+  .material summary { display: flex; justify-content: space-between; gap: 8px; cursor: pointer; font-weight: bold; }
+  .material summary span { font-weight: normal; font-size: 13px; color: #4d656f; }
+  .material dl { margin: 10px 0 0; display: grid; grid-template-columns: 64px 1fr; gap: 6px 10px; font-size: 15px; }
+  .material dt { font-weight: bold; color: #4d656f; }
+  .material dd { margin: 0; }
+  .badge { flex: none; align-self: flex-start; padding: 0 8px; border-radius: 10px; font-size: 12px; font-weight: normal; background: #e3edf0; }
+  .badge.hard { background: #fbe0d8; color: #8a2b12; }
+  .badge.easy { background: #dff2e3; color: #1d5e2c; }
+
+  /* 결과 */
+  .guide { margin: 0; font-size: 17px; line-height: 1.7; }
+  .meta { margin: 10px 0 0; font-size: 14px; color: #4d656f; }
+  .meta b { color: #17323d; }
+  .next { width: 100%; margin-top: 12px; padding: 12px; color: #0b6680; background: #fff; border: 2px solid #0b6680; }
   ul { list-style: none; margin: 0; padding: 0; }
   li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid #dfe7ea; }
   li:first-child { border-top: 0; }
-  li img, li .noicon { flex: 0 0 52px; width: 52px; height: 52px; }
-  li .noicon { border: 2px dashed #b98a4a; border-radius: 6px; text-align: center; font-size: 24px; line-height: 48px; }
-  li span { display: block; font-size: 14px; color: #4d656f; }
-  summary { cursor: pointer; font-weight: bold; }
-  details ul { margin-top: 12px; }
+  li img, li .noicon { flex: 0 0 48px; width: 48px; height: 48px; }
+  li .noicon { border: 2px dashed #b98a4a; border-radius: 6px; text-align: center; font-size: 22px; line-height: 44px; }
+  li span { display: block; font-size: 13px; color: #4d656f; }
   li.unknown { color: #8a4b00; }
-  #guide { font-size: 18px; margin: 0; }
-  #warning { margin-top: 14px; }
-  #log { margin: 0; max-height: 320px; overflow: auto; font: 13px/1.6 Consolas, "Malgun Gothic", monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+  details.more { margin-top: 12px; }
+  details.more > summary { cursor: pointer; font-size: 14px; color: #4d656f; }
+  details.more ul { margin-top: 8px; }
+
+  /* 진행 로그: 평소엔 접어 둔다 */
+  #log { margin: 8px 0 0; max-height: 280px; overflow: auto; font: 13px/1.6 Consolas, "Malgun Gothic", monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
   #log .bad { color: #a82313; font-weight: bold; }
-  nav { display: flex; gap: 6px; margin-top: 16px; }
-  nav button { flex: 1; margin: 0; padding: 10px 4px; font-size: 14px; color: #17323d; background: #d7e3e8; }
-  nav button[aria-selected="true"] { color: #fff; background: #0b6680; }
-  nav button small { display: block; font-weight: normal; font-size: 12px; }
-  .tip { margin: 0 0 12px; color: #4d656f; font-size: 14px; }
-  #search { margin-bottom: 4px; }
-  .material { border-top: 1px solid #dfe7ea; padding: 10px 0; }
-  .material:first-child { border-top: 0; }
-  .material summary { display: flex; justify-content: space-between; gap: 8px; }
-  .material summary span { font-weight: normal; font-size: 13px; color: #4d656f; }
-  .material dl { margin: 10px 0 0; display: grid; grid-template-columns: 76px 1fr; gap: 6px 10px; font-size: 15px; }
-  .material dt { font-weight: bold; color: #4d656f; }
-  .material dd { margin: 0; }
-  .badge { display: inline-block; padding: 0 8px; border-radius: 10px; font-size: 12px; background: #e3edf0; }
-  .badge.hard { background: #fbe0d8; color: #8a2b12; }
-  .badge.easy { background: #dff2e3; color: #1d5e2c; }
-  #clothGuide { margin: 0 0 14px; font-size: 17px; line-height: 1.65; }
-  .candidate { margin: 6px 0 0; font-size: 14px; color: #4d656f; }
-  .candidate b { color: #17323d; }
-  .secondary { color: #0b6680; background: #fff; border: 2px solid #0b6680; }
-  footer { margin: 24px 0 8px; font-size: 14px; color: #4d656f; }
-  footer label { margin: 0 0 6px; font-size: 14px; }
+
+  footer { margin-top: 24px; }
   .share { display: flex; gap: 8px; }
-  .share input { flex: 1; min-width: 0; margin: 0; font-size: 15px; }
-  .share button { width: auto; margin: 0; padding: 0 16px; font-size: 15px; }
+  .share input { flex: 1; min-width: 0; font-size: 14px; color: #4d656f; }
+  .share button { padding: 0 16px; font-size: 14px; }
   [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <main>
   <h1>세탁법 찾기</h1>
-  <p class="notice" id="mock" hidden>API 키가 없어 mock으로 동작합니다. 사진을 실제로 읽지 않고 예시 결과를 보여줍니다. 키는 .env 파일에 넣으면 됩니다.</p>
+  <p class="notice" id="mock" hidden>API 키가 없어 예시 결과만 보여줍니다.</p>
 
-  <nav role="tablist">
-    <button role="tab" id="tab-material" aria-controls="panel-material" aria-selected="true">1. 재질로 찾기<small>재질을 알 때</small></button>
-    <button role="tab" id="tab-cloth" aria-controls="panel-cloth" aria-selected="false">2. 옷 사진<small>재질을 모를 때</small></button>
-    <button role="tab" id="tab-label" aria-controls="panel-label" aria-selected="false">3. 라벨 사진<small>가장 정확</small></button>
+  <nav role="tablist" style="margin-top:12px">
+    <button role="tab" id="tab-material" aria-controls="panel-material" aria-selected="true">재질</button>
+    <button role="tab" id="tab-cloth" aria-controls="panel-cloth" aria-selected="false">옷 사진</button>
+    <button role="tab" id="tab-label" aria-controls="panel-label" aria-selected="false">라벨 사진</button>
   </nav>
 
+  <!-- 1. 재질을 알 때 -->
   <div id="panel-material" role="tabpanel">
     <section>
-      <p class="tip">재질별 일반적인 관리법입니다. 같은 재질도 옷마다 다를 수 있어 옷 안쪽 라벨이 우선입니다. <span id="blendRule"></span></p>
-      <label for="search">재질 검색</label>
-      <input id="search" type="search" placeholder="예: 울, 폴리에스터, PES, CO">
+      <input id="search" type="search" placeholder="재질 검색 (예: 울, PES)" aria-label="재질 검색">
+      <p class="tip" id="blendRule" style="margin:10px 0 0"></p>
       <div id="materials"></div>
       <p class="tip" id="noMatch" hidden>찾는 재질이 없습니다. 옷 사진이나 라벨 사진으로 찾아보세요.</p>
     </section>
   </div>
 
+  <!-- 2. 재질을 모를 때 -->
   <div id="panel-cloth" role="tabpanel" hidden>
     <section>
-      <p class="tip">옷 겉면이 잘 보이게 가까이 찍어 주세요. 사진으로 재질을 추측하고, 확실하지 않으면 라벨 촬영을 안내합니다.</p>
-      <form id="clothForm">
-        <label class="camera">카메라로 옷 찍기<input id="clothCamera" type="file" accept="image/*" capture="environment"></label>
-        <label for="clothPhoto">옷 사진 고르기</label>
-        <input id="clothPhoto" type="file" accept="image/*" required>
-        <img id="clothPreview" alt="선택한 옷 사진" hidden>
-        <button id="clothSubmit">재질 추측하기</button>
-        <p id="clothError" role="alert" hidden></p>
-      </form>
+      <label class="shoot" id="clothShoot">옷 찍기<input id="clothCamera" type="file" accept="image/*" capture="environment"></label>
+      <label class="album">앨범에서 고르기<input id="clothAlbum" type="file" accept="image/*"></label>
+      <img class="preview" id="clothPreview" alt="보낸 옷 사진" hidden>
+      <p class="error" id="clothError" role="alert" hidden></p>
     </section>
-    <section id="clothResult" aria-live="polite" hidden>
-      <h2>세탁법</h2>
-      <p id="clothGuide"></p>
-      <h2>추측한 재질</h2>
-      <p class="tip" id="observed"></p>
-      <div id="candidates"></div>
-      <p class="notice" id="clothMessage" style="margin-top:14px"></p>
-      <button class="secondary" id="goLabel" type="button">라벨 사진으로 확인하기</button>
-    </section>
+    <div id="clothResult" aria-live="polite"></div>
   </div>
 
+  <!-- 3. 라벨 사진 -->
   <div id="panel-label" role="tabpanel" hidden>
-  <section>
-    <form id="form">
-      <label class="camera">카메라로 라벨 찍기<input id="camera" type="file" accept="image/*" capture="environment"></label>
-      <label for="photo">라벨 사진 고르기</label>
-      <input id="photo" type="file" accept="image/*" required>
-      <img id="preview" alt="선택한 라벨 사진" hidden>
-      <div id="sampleBox" hidden>
-        <label for="sample">예시 결과</label>
-        <select id="sample"></select>
-      </div>
-      <button id="submit">세탁법 보기</button>
-      <p id="error" role="alert" hidden></p>
-    </form>
-  </section>
-
-  <div id="result" aria-live="polite" hidden>
     <section>
-      <h2>라벨에서 분리한 기호</h2>
-      <ul id="labels"></ul>
+      <label class="shoot" id="labelShoot">라벨 찍기<input id="labelCamera" type="file" accept="image/*" capture="environment"></label>
+      <label class="album">앨범에서 고르기<input id="labelAlbum" type="file" accept="image/*"></label>
+      <select class="sample" id="sample" aria-label="예시 결과" hidden></select>
+      <img class="preview" id="labelPreview" alt="보낸 라벨 사진" hidden>
+      <p class="error" id="labelError" role="alert" hidden></p>
     </section>
+    <div id="result" aria-live="polite" hidden>
+      <section>
+        <h2>세탁법</h2>
+        <p class="guide" id="guide"></p>
+        <p class="warning" id="warning" style="margin-top:12px" hidden></p>
+      </section>
+      <section>
+        <h2>읽은 기호</h2>
+        <ul id="labels"></ul>
+      </section>
+    </div>
     <section>
-      <h2>세탁법</h2>
-      <p id="guide"></p>
-      <p id="warning" hidden></p>
+      <details class="more">
+        <summary>KS 라벨 기호 전체 (<span id="count">0</span>개)</summary>
+        <ul id="all"></ul>
+      </details>
     </section>
-  </div>
-
-  <section>
-    <details>
-      <summary>라벨 DB 전체 보기 (<span id="count">0</span>개)</summary>
-      <ul id="all"></ul>
-    </details>
-  </section>
   </div>
 
   <section id="logBox" hidden>
-    <h2>진행 로그</h2>
-    <div id="log" role="log"></div>
+    <details class="more" id="logDetails" style="margin:0">
+      <summary>진행 로그</summary>
+      <div id="log" role="log"></div>
+    </details>
   </section>
+
   <footer>
-    <label for="shareUrl">이 페이지 링크</label>
     <div class="share">
-      <input id="shareUrl" type="text" readonly onclick="this.select()">
-      <button id="shareCopy" type="button">복사</button>
+      <input id="shareUrl" type="text" readonly aria-label="이 페이지 링크" onclick="this.select()">
+      <button id="shareCopy" type="button">링크 복사</button>
     </div>
   </footer>
 </main>
 <script>
 const $ = id => document.getElementById(id);
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
 
-function showError(text) {
-  $("error").textContent = text;
-  $("error").hidden = !text;
+function showErr(id, text) {
+  $(id).textContent = text;
+  $(id).hidden = !text;
 }
 
 function addLog(text) {
-  const line = document.createElement("div");
-  line.textContent = text;
+  const line = el("div", { textContent: text });
   if (/오류|실패|중단|못함/.test(text)) line.className = "bad";
   $("log").append(line);
   $("log").scrollTop = $("log").scrollHeight;
 }
 
-function now() {
-  return new Date().toTimeString().slice(0, 8);
-}
+const now = () => new Date().toTimeString().slice(0, 8);
 
 function addRow(list, category, name, image) {
-  const li = document.createElement("li");
-  let icon;
-  if (image) {
-    icon = document.createElement("img");
-    icon.src = "/" + image;
-    icon.alt = "";
-    icon.loading = "lazy";
-  } else {
-    icon = document.createElement("div");
-    icon.className = "noicon";
-    icon.textContent = "?";
-    li.className = "unknown";
-  }
-  const text = document.createElement("div");
-  const span = document.createElement("span");
-  span.textContent = category;
-  text.append(span, name);
-  li.append(icon, text);
+  const li = el("li");
+  const icon = image
+    ? el("img", { src: "/" + image, alt: "", loading: "lazy" })
+    : el("div", { className: "noicon", textContent: "?" });
+  if (!image) li.className = "unknown";
+  li.append(icon, el("div", {}, el("span", { textContent: category }), name));
   list.append(li);
 }
 
 fetch("/api/labels").then(r => r.json()).then(labels => {
   $("count").textContent = labels.length;
   for (const l of labels) addRow($("all"), `${l.code} · ${l.category_name}`, l.name, l.image);
-}).catch(() => showError("라벨 DB를 읽지 못했습니다. build_db.py를 실행한 뒤 새로고침하세요."));
+}).catch(() => {});
 
 fetch("/api/config").then(r => r.json()).then(config => {
-  $("mock").hidden = $("sampleBox").hidden = !config.mock;
-  for (const s of config.samples) $("sample").add(new Option(s.name, s.id));
-}).catch(() => showError("서버에 연결할 수 없습니다. 실행 창이 켜져 있는지 확인하세요."));
+  $("mock").hidden = $("sample").hidden = !config.mock;
+  for (const s of config.samples) $("sample").add(new Option("예시: " + s.name, s.id));
+}).catch(() => showErr("labelError", "서버에 연결할 수 없습니다. 실행 창이 켜져 있는지 확인하세요."));
 
-// 카메라로 찍은 사진을 사진 고르기 칸에 넣어 같은 흐름으로 처리한다.
-function hookPhoto(cameraId, photoId, previewId, onChange) {
-  let url;
-  $(cameraId).addEventListener("change", () => {
-    const file = $(cameraId).files[0];
-    if (!file) return;
-    const copy = new DataTransfer();  // 목록을 그대로 넘기면 아래에서 비울 때 함께 비워진다.
-    copy.items.add(file);
-    $(photoId).files = copy.files;
-    $(photoId).dispatchEvent(new Event("change"));
-    $(cameraId).value = "";
-  });
-  $(photoId).addEventListener("change", () => {
-    if (url) URL.revokeObjectURL(url);
-    const file = $(photoId).files[0];
-    $(previewId).hidden = !file;
-    if (file) $(previewId).src = url = URL.createObjectURL(file);
-    onChange();
-  });
+// 탭
+const tabs = ["material", "cloth", "label"];
+function openTab(name) {
+  for (const t of tabs) {
+    $("tab-" + t).setAttribute("aria-selected", t === name);
+    $("panel-" + t).hidden = t !== name;
+  }
+  $("logBox").hidden = true;
 }
-hookPhoto("camera", "photo", "preview", () => { $("result").hidden = true; });
-hookPhoto("clothCamera", "clothPhoto", "clothPreview", () => { $("clothResult").hidden = true; });
+for (const t of tabs) $("tab-" + t).addEventListener("click", () => openTab(t));
 
 // 휴대폰 사진은 크므로 긴 변을 2048px로 줄여 보낸다.
 async function shrink(file) {
   const bitmap = await createImageBitmap(file);
   const scale = Math.min(1, 2048 / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
+  const canvas = el("canvas", { width: Math.round(bitmap.width * scale), height: Math.round(bitmap.height * scale) });
   const context = canvas.getContext("2d");
   context.fillStyle = "#fff";
   context.fillRect(0, 0, canvas.width, canvas.height);
@@ -249,11 +213,8 @@ async function shrink(file) {
 }
 
 // 서버가 한 줄씩 보내는 로그를 바로 보여주고, 마지막 결과를 돌려준다.
-async function analyze(url, photo) {
-  const response = await fetch(url, {
-    method: "POST",
-    body: photo,
-  });
+async function post(url, photo) {
+  const response = await fetch(url, { method: "POST", body: photo });
   if (!response.ok) return response.json();
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
   let rest = "", last = null;
@@ -271,122 +232,72 @@ async function analyze(url, photo) {
   return last || { error: "서버 연결이 중간에 끊겼습니다. 실행 창을 확인하세요." };
 }
 
-function showResult(data) {
-  $("labels").replaceChildren();
-  for (const l of data.matched) addRow($("labels"), `${l.code} · ${l.category_name}`, l.name, l.image);
-  for (const _ of data.unknown) addRow($("labels"), "확인 필요", "읽지 못한 기호");
-  $("guide").textContent = data.guide || "안내할 세탁법이 없습니다.";
-  $("warning").textContent = data.warning;
-  $("warning").hidden = !data.warning;
-  $("result").hidden = false;
-}
-
-$("form").addEventListener("submit", event => {
-  event.preventDefault();
-  $("result").hidden = true;
-  sendPhoto({
-    file: $("photo").files[0], url: "/api/analyze?sample=" + encodeURIComponent($("sample").value),
-    button: $("submit"), busyText: "라벨을 읽는 중...", idleText: "세탁법 보기", showErr: showError, onResult: showResult,
-  });
-});
-
-// 사진 한 장을 서버로 보내고 진행 로그를 보여주는 공통 흐름
-async function sendPhoto({ file, url, button, busyText, idleText, showErr, onResult }) {
-  showErr("");
-  $("log").replaceChildren();
-  $("logBox").hidden = false;
-  button.disabled = true;
-  const start = Date.now();
-  const tick = () => { button.textContent = `${busyText} ${Math.floor((Date.now() - start) / 1000)}초`; };
-  tick();
-  const timer = setInterval(tick, 1000);
-  let failure = "이 사진은 열 수 없습니다. JPG나 PNG로 바꿔서 올려주세요.";
-  try {
-    addLog(`${now()} 사진 선택: ${file.name} (${Math.round(file.size / 1024)}KB)`);
-    const photo = await shrink(file);
-    addLog(`${now()} 사진 크기 조정: ${Math.round(photo.size / 1024)}KB, 서버로 전송`);
-    failure = "서버에 연결할 수 없습니다. 실행 창이 켜져 있는지 확인하세요.";
-    const data = await analyze(url, photo);
-    if (data.error) showErr(data.error);
-    else onResult(data.result);
-  } catch (error) {
-    addLog(`${now()} 화면 쪽 오류: ${error}`);
-    showErr(failure);
-  } finally {
-    clearInterval(timer);
-    button.disabled = false;
-    button.textContent = idleText;
+// 찍거나 고르는 즉시 서버로 보낸다. 버튼에는 경과 시간을 보여준다.
+function hookShoot({ shoot, inputs, preview, errorId, url, busyText, onStart, onResult }) {
+  const idleText = $(shoot).firstChild.textContent;
+  let previewUrl;
+  for (const id of inputs) {
+    $(id).addEventListener("change", async () => {
+      const file = $(id).files[0];
+      $(id).value = "";  // 같은 사진을 다시 골라도 동작하게
+      if (!file) return;
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      $(preview).src = previewUrl = URL.createObjectURL(file);
+      $(preview).hidden = false;
+      showErr(errorId, "");
+      onStart();
+      $("log").replaceChildren();
+      $("logBox").hidden = false;
+      $("logDetails").open = false;
+      $(shoot).classList.add("busy");
+      const start = Date.now();
+      const tick = () => { $(shoot).firstChild.textContent = `${busyText} ${Math.floor((Date.now() - start) / 1000)}초`; };
+      tick();
+      const timer = setInterval(tick, 1000);
+      let failure = "이 사진은 열 수 없습니다. JPG나 PNG로 다시 찍어 주세요.";
+      try {
+        addLog(`${now()} 사진: ${file.name} (${Math.round(file.size / 1024)}KB)`);
+        const photo = await shrink(file);
+        addLog(`${now()} 크기 조정 ${Math.round(photo.size / 1024)}KB, 서버로 전송`);
+        failure = "서버에 연결할 수 없습니다. 실행 창이 켜져 있는지 확인하세요.";
+        const data = await post(typeof url === "function" ? url() : url, photo);
+        if (data.error) {
+          showErr(errorId, data.error);
+          $("logDetails").open = true;
+        } else onResult(data.result);
+      } catch (error) {
+        addLog(`${now()} 화면 쪽 오류: ${error}`);
+        showErr(errorId, failure);
+        $("logDetails").open = true;
+      } finally {
+        clearInterval(timer);
+        $(shoot).classList.remove("busy");
+        $(shoot).firstChild.textContent = idleText;
+      }
+    });
   }
 }
 
-// 화면 아래 공유 링크. PC에서 127.0.0.1로 열었으면 다른 기기가 여는 주소를 서버에 묻는다.
-function setShare(url) { $("shareUrl").value = url; }
-setShare(location.origin + "/");
-if (["127.0.0.1", "localhost", "[::1]"].includes(location.hostname)) {
-  fetch("/api/address").then(r => r.json()).then(d => { if (d.url) setShare(d.url); }).catch(() => {});
-}
-$("shareCopy").addEventListener("click", async () => {
-  const done = () => { $("shareCopy").textContent = "복사됨"; setTimeout(() => { $("shareCopy").textContent = "복사"; }, 1500); };
-  try {
-    await navigator.clipboard.writeText($("shareUrl").value);
-    done();
-  } catch {
-    // http 주소에서는 clipboard API가 막혀 있어 예전 방식으로 복사한다.
-    $("shareUrl").select();
-    if (document.execCommand("copy")) done();
-  }
-});
-
-// 탭
-const tabs = ["material", "cloth", "label"];
-function openTab(name) {
-  for (const t of tabs) {
-    $("tab-" + t).setAttribute("aria-selected", t === name);
-    $("panel-" + t).hidden = t !== name;
-  }
-  $("logBox").hidden = true;
-}
-for (const t of tabs) $("tab-" + t).addEventListener("click", () => openTab(t));
-$("goLabel").addEventListener("click", () => { openTab("label"); window.scrollTo(0, 0); });
-
-// 1단계: 재질 목록
+// 1. 재질 목록
 const DIFFICULTY = { "쉬움": "easy", "까다로움": "hard" };
 function materialCard(m) {
-  const card = document.createElement("details");
-  card.className = "material";
-  card.id = "material-" + m.id;
+  const card = el("details", { className: "material" });
   card.dataset.search = [m.name, ...m.labels].join(" ").toLowerCase();
   card.dataset.codes = " " + m.labels.join(" ").toLowerCase() + " ";
-  const summary = document.createElement("summary");
-  const title = document.createElement("div");
-  const sub = document.createElement("span");
-  title.textContent = m.name + " ";
-  sub.textContent = m.labels.slice(0, 4).join(", ");
-  title.append(sub);
-  const badge = document.createElement("span");
-  badge.className = "badge " + (DIFFICULTY[m.difficulty] || "");
-  badge.textContent = m.difficulty;
-  summary.append(title, badge);
-  const list = document.createElement("dl");
+  const title = el("div", {}, m.name + " ", el("span", { textContent: m.labels.slice(0, 4).join(", ") }));
+  const badge = el("span", { className: "badge " + (DIFFICULTY[m.difficulty] || ""), textContent: m.difficulty });
+  const list = el("dl");
   for (const [key, name] of [["wash", "세탁"], ["bleach", "표백"], ["dry", "건조"], ["iron", "다림질"], ["professional", "세탁소"]]) {
-    const dt = document.createElement("dt"), dd = document.createElement("dd");
-    dt.textContent = name;
-    dd.textContent = m[key];
-    list.append(dt, dd);
+    list.append(el("dt", { textContent: name }), el("dd", { textContent: m[key] }));
   }
-  const dt = document.createElement("dt"), dd = document.createElement("dd");
-  dt.textContent = "주의";
-  dd.textContent = m.cautions.join(" ");
-  list.append(dt, dd);
-  card.append(summary, list);
+  list.append(el("dt", { textContent: "주의" }), el("dd", { textContent: m.cautions.join(" ") }));
+  card.append(el("summary", {}, title, badge), list);
   return card;
 }
 
 fetch("/api/materials").then(r => r.json()).then(data => {
   $("blendRule").textContent = data.blend_rule;
-  for (const m of data.materials) {
-    $("materials").append(materialCard(m));
-  }
+  for (const m of data.materials) $("materials").append(materialCard(m));
 }).catch(() => { $("materials").textContent = "재질 목록을 불러오지 못했습니다."; });
 
 $("search").addEventListener("input", () => {
@@ -402,35 +313,67 @@ $("search").addEventListener("input", () => {
   $("noMatch").hidden = shown > 0;
 });
 
-// 2단계: 옷 사진으로 재질 추측
+// 2. 옷 사진: 사진 속 옷마다 세탁법 카드를 만든다.
 function showCloth(data) {
-  $("observed").textContent = data.observed ? "보이는 옷: " + data.observed : "";
-  $("clothGuide").textContent = data.guide || "세탁법을 만들지 못했습니다. 라벨 사진으로 확인해 주세요.";
-  $("candidates").replaceChildren();
-  for (const c of data.candidates) {
-    const p = document.createElement("p");
-    p.className = "candidate";
-    const name = document.createElement("b");
-    name.textContent = `${c.name} · 확신도 ${c.confidence}`;
-    p.append(name, ` — ${c.reason}`);
-    $("candidates").append(p);
-  }
-  $("clothMessage").textContent = data.message;
-  $("clothResult").hidden = false;
-}
-
-function showClothError(text) {
-  $("clothError").textContent = text;
-  $("clothError").hidden = !text;
-}
-
-$("clothForm").addEventListener("submit", event => {
-  event.preventDefault();
-  $("clothResult").hidden = true;
-  sendPhoto({
-    file: $("clothPhoto").files[0], url: "/api/material", button: $("clothSubmit"),
-    busyText: "재질을 살펴보는 중...", idleText: "재질 추측하기", showErr: showClothError, onResult: showCloth,
+  const box = $("clothResult");
+  box.replaceChildren();
+  data.items.forEach((item, i) => {
+    const section = el("section");
+    const title = data.items.length > 1 ? `${i + 1}. ${item.garment}` : item.garment;
+    section.append(el("h2", { textContent: title }));
+    section.append(el("p", { className: "guide", textContent: item.guide || "세탁법을 만들지 못했습니다. 라벨 사진으로 확인해 주세요." }));
+    const meta = el("p", { className: "meta" }, "추측한 재질: ");
+    item.candidates.forEach((c, j) => meta.append(j ? ", " : "", el("b", { textContent: c.name }), ` (${c.confidence})`));
+    if (!item.candidates.length) meta.append("알 수 없음");
+    section.append(meta);
+    box.append(section);
   });
+  const end = el("section");
+  end.append(el("p", { className: "notice", textContent: data.message }));
+  const next = el("button", { className: "next", type: "button", textContent: "라벨 사진으로 확인하기" });
+  next.addEventListener("click", () => { openTab("label"); window.scrollTo(0, 0); });
+  end.append(next);
+  box.append(end);
+}
+
+hookShoot({
+  shoot: "clothShoot", inputs: ["clothCamera", "clothAlbum"], preview: "clothPreview", errorId: "clothError",
+  url: "/api/material", busyText: "옷을 살펴보는 중...",
+  onStart: () => $("clothResult").replaceChildren(), onResult: showCloth,
+});
+
+// 3. 라벨 사진
+function showResult(data) {
+  $("labels").replaceChildren();
+  for (const l of data.matched) addRow($("labels"), `${l.code} · ${l.category_name}`, l.name, l.image);
+  for (const _ of data.unknown) addRow($("labels"), "확인 필요", "읽지 못한 기호");
+  $("guide").textContent = data.guide || "안내할 세탁법이 없습니다.";
+  $("warning").textContent = data.warning;
+  $("warning").hidden = !data.warning;
+  $("result").hidden = false;
+}
+
+hookShoot({
+  shoot: "labelShoot", inputs: ["labelCamera", "labelAlbum"], preview: "labelPreview", errorId: "labelError",
+  url: () => "/api/analyze?sample=" + encodeURIComponent($("sample").value), busyText: "라벨을 읽는 중...",
+  onStart: () => { $("result").hidden = true; }, onResult: showResult,
+});
+
+// 화면 아래 공유 링크. PC에서 127.0.0.1로 열었으면 다른 기기가 여는 주소를 서버에 묻는다.
+$("shareUrl").value = location.origin + "/";
+if (["127.0.0.1", "localhost", "[::1]"].includes(location.hostname)) {
+  fetch("/api/address").then(r => r.json()).then(d => { if (d.url) $("shareUrl").value = d.url; }).catch(() => {});
+}
+$("shareCopy").addEventListener("click", async () => {
+  const done = () => { $("shareCopy").textContent = "복사됨"; setTimeout(() => { $("shareCopy").textContent = "링크 복사"; }, 1500); };
+  try {
+    await navigator.clipboard.writeText($("shareUrl").value);
+    done();
+  } catch {
+    // http 주소에서는 clipboard API가 막혀 있어 예전 방식으로 복사한다.
+    $("shareUrl").select();
+    if (document.execCommand("copy")) done();
+  }
 });
 </script>
 </body>

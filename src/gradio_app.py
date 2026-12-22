@@ -81,14 +81,12 @@ def run_cloth(image):
             yield f"오류: {done['error']}", log
             return
         result = done["result"]
-        text = ["### 세탁법", result["guide"] or "세탁법을 만들지 못했습니다. 라벨 사진으로 확인해 주세요.", "", "### 추측한 재질"]
-        if result["observed"]:
-            text += [f"보이는 옷: {result['observed']}", ""]
-        for c in result["candidates"]:
-            text += [f"- **{c['name']}** · 확신도 {c['confidence']}: {c['reason']}"]
-        text += ["", f"> {result['message']}"]
-        if not result["sure"]:
-            text += ["", "**3. 라벨 사진** 탭에서 라벨을 찍으면 더 정확합니다."]
+        text = []
+        for n, item in enumerate(result["items"], 1):
+            title = f"{n}. {item['garment']}" if len(result["items"]) > 1 else item["garment"]
+            names = ", ".join(f"**{c['name']}**({c['confidence']})" for c in item["candidates"]) or "알 수 없음"
+            text += [f"### {title}", item["guide"] or "세탁법을 만들지 못했습니다. 라벨 사진으로 확인해 주세요.", "", f"추측한 재질: {names}", ""]
+        text += [f"> {result['message']}"]
         if result["mock"]:
             text.insert(0, "[mock] API 키가 없어 예시 결과입니다.\n")
         yield "\n".join(text), log
