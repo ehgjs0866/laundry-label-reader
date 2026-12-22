@@ -7,6 +7,5 @@ logs/
 
 # 저작권이 다른 사람에게 있을 수 있는 테스트 사진
 sample_photos/
-test_photos/*
-!test_photos/expected.json
+test_photos/
 .gradio/

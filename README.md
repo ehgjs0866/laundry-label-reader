@@ -62,7 +62,7 @@ macOS나 Linux에서는 `.env.example`을 `.env`로 복사하고 `python3 src/ap
 | `data/symbols/`, `symbols_all.png` | 기호 이미지. 파일 이름이 KS 번호 |
 | `docs/roadmap.md` | 고도화 방향과 단계별 구현 방법 |
 | `docs/next-steps.md`, `design-preview.html` | 다음 작업(기능 확장 후보, 디자인 후보) |
-| `test_photos/` | 인식 테스트용 정답 |
+| `test_photos/` | 인식 테스트용 사진과 정답(`expected.json`). 저장소에는 올리지 않음 |
 | `sample_photos/` | 직접 눌러 볼 시험용 사진 (옷 3장, 라벨 4장). 저장소에는 올리지 않음 |
 | `logs/` | 최근 실행 로그와 테스트 결과 (자동 생성) |
 
