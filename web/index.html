@@ -29,6 +29,7 @@
   .error { color: var(--bad); margin-top: 10px; }
   .icon { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
   [hidden] { display: none !important; }
+  .file { position: fixed; left: -100px; top: 0; width: 1px; height: 1px; opacity: 0; }
 
   /* 하단 고정 메뉴 */
   .nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--card); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
@@ -49,6 +50,8 @@
   .pick-cloth { background: var(--accent-soft); color: var(--accent-dark); }
   .pick-label { background: var(--warm-soft); color: var(--warm); }
   .link { display: block; margin: 14px auto 0; border: 0; background: none; color: var(--accent-dark); text-decoration: underline; font-size: 14px; padding: 8px; }
+  .sheet h2 { text-align: center; margin-bottom: 12px; }
+  .sheet .picked { display: block; width: 96px; height: 96px; object-fit: cover; border-radius: 16px; margin: 0 auto 14px; }
   .sheet select { width: 100%; margin-top: 12px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font-size: 14px; }
 
   /* 재질 */
@@ -57,11 +60,11 @@
   .list { background: var(--card); border-radius: 18px; padding: 0 16px; margin-top: 12px; }
   .material { border-top: 1px solid var(--line); }
   .material:first-child { border-top: 0; }
-  .material summary { list-style: none; display: flex; align-items: baseline; gap: 6px; padding: 12px 0; cursor: pointer; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; }
+  .material summary { list-style: none; display: flex; align-items: center; gap: 6px; padding: 12px 0; cursor: pointer; font-size: 15px; font-weight: 700; white-space: nowrap; }
   .material summary::-webkit-details-marker { display: none; }
-  .material summary span { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 400; font-size: 12px; color: var(--sub); }
-  .material summary::after { content: ""; margin-left: auto; flex: none; width: 7px; height: 7px; border-right: 2px solid #b5adb0; border-bottom: 2px solid #b5adb0; transform: rotate(45deg) translateY(-3px); }
-  .material[open] summary::after { transform: rotate(225deg); }
+  .material summary span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 400; font-size: 12px; color: var(--sub); }
+  .material summary::after { content: ""; flex: none; width: 7px; height: 7px; margin: 0 4px 3px 6px; border-right: 2px solid #b5adb0; border-bottom: 2px solid #b5adb0; transform: rotate(45deg); }
+  .material[open] summary::after { margin: 3px 4px 0 6px; transform: rotate(225deg); }
   .material dl { margin: 0 0 14px; display: grid; grid-template-columns: 52px 1fr; gap: 6px 10px; font-size: 14px; }
   .material dt { font-weight: 700; color: var(--sub); }
   .material dd { margin: 0; }
@@ -206,6 +209,7 @@
 <div class="dim" id="dim" hidden></div>
 <div class="sheet" id="sheet" role="dialog" aria-label="촬영할 대상" hidden>
   <div class="grabber"></div>
+  <div id="pickedBox" hidden><img class="picked" id="pickedImg" alt="고른 사진"><h2>이 사진은?</h2></div>
   <div class="pick">
     <button class="pick-cloth" id="pickCloth" type="button"><svg class="icon"><use href="#i-shirt"/></svg>옷</button>
     <button class="pick-label" id="pickLabel" type="button"><svg class="icon"><use href="#i-tag"/></svg>라벨</button>
@@ -214,8 +218,9 @@
   <button class="link" id="albumToggle" type="button">앨범에서 고르기</button>
 </div>
 
-<input id="cameraInput" type="file" accept="image/*" capture="environment" hidden>
-<input id="albumInput" type="file" accept="image/*" hidden>
+<!-- display:none 파일 칸은 일부 휴대폰 브라우저에서 .click()이 막혀서 화면 밖에 숨긴다 -->
+<input class="file" id="cameraInput" type="file" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">
+<input class="file" id="albumInput" type="file" accept="image/*" tabindex="-1" aria-hidden="true">
 
 <script>
 const $ = id => document.getElementById(id);
@@ -257,8 +262,14 @@ $("nav-material").addEventListener("click", () => showView("material"));
 $("nav-history").addEventListener("click", () => showView("history"));
 
 /* ---------- 촬영 시트 ---------- */
-let pendingKind = "cloth", albumMode = false;
-function openSheet(open) {
+// 카메라: 옷/라벨을 고르면 바로 카메라가 열린다.
+// 앨범: 먼저 사진을 고르고, 그다음 옷/라벨을 고른다.
+let pendingKind = "cloth", albumFile = null;
+function openSheet(open, file = null) {
+  albumFile = file;
+  $("pickedBox").hidden = !file;
+  $("albumToggle").hidden = !!file;
+  if (file) $("pickedImg").src = URL.createObjectURL(file);
   $("sheet").hidden = $("dim").hidden = !open;
   if (open) $("pickCloth").focus();
 }
@@ -266,24 +277,27 @@ $("fab").addEventListener("click", () => openSheet(true));
 $("dim").addEventListener("click", () => openSheet(false));
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("sheet").hidden) openSheet(false); });
 $("albumToggle").addEventListener("click", () => {
-  albumMode = !albumMode;
-  $("albumToggle").textContent = albumMode ? "카메라로 찍기" : "앨범에서 고르기";
-});
-// 누르는 즉시 카메라(또는 앨범)가 열리고, 찍으면 바로 분석한다.
-function choose(kind) {
-  pendingKind = kind;
   openSheet(false);
-  (albumMode ? $("albumInput") : $("cameraInput")).click();
+  $("albumInput").click();
+});
+function choose(kind) {
+  const file = albumFile;
+  openSheet(false);
+  if (file) run(kind, file);
+  else { pendingKind = kind; $("cameraInput").click(); }
 }
 $("pickCloth").addEventListener("click", () => choose("cloth"));
 $("pickLabel").addEventListener("click", () => choose("label"));
-for (const id of ["cameraInput", "albumInput"]) {
-  $(id).addEventListener("change", () => {
-    const file = $(id).files[0];
-    $(id).value = "";
-    if (file) run(pendingKind, file);
-  });
-}
+$("cameraInput").addEventListener("change", () => {
+  const file = $("cameraInput").files[0];
+  $("cameraInput").value = "";
+  if (file) run(pendingKind, file);
+});
+$("albumInput").addEventListener("change", () => {
+  const file = $("albumInput").files[0];
+  $("albumInput").value = "";
+  if (file) openSheet(true, file);
+});
 
 /* ---------- 서버 ---------- */
 fetch("/api/config").then(r => r.json()).then(config => {
@@ -445,7 +459,7 @@ function showCloth(data, thumb) {
   });
   const end = el("div", { className: "card" }, el("p", { className: "notice", textContent: data.message }));
   const next = el("button", { className: "btn", type: "button" }, "라벨로 확인하기");
-  next.addEventListener("click", () => { albumMode = false; choose("label"); });
+  next.addEventListener("click", () => choose("label"));
   end.append(next);
   box.append(end);
   const time = Date.now();
