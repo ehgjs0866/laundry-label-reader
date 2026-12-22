@@ -9,6 +9,8 @@ import gemini
 
 FILE = Path(__file__).resolve().parent.parent / "data" / "materials.json"
 CONFIDENCE = ["높음", "보통", "낮음"]
+COURSES = ["일반", "약하게", "손세탁", "세탁소"]
+COLORS = ["흰색·밝은색", "진한색", "섞임"]
 
 GUESS_PROMPT = """옷 사진이다. 사진에 보이는 옷을 한 벌씩 구별해 items에 담아라. (최대 5벌)
 
@@ -22,6 +24,10 @@ GUESS_PROMPT = """옷 사진이다. 사진에 보이는 옷을 한 벌씩 구별
 - guide: 그 옷의 세탁법을 한국어 존댓말로 4~6문장. 가장 가능성 높은 재질을 기준으로 세탁, 표백, 건조, 다림질 순서로 쓰고,
   사진에서 보이는 특징(프린트, 장식, 안감, 니트 짜임 등)에 따른 주의를 덧붙인다.
   재질이 확실하지 않으면 후보 중 가장 까다로운 재질 기준으로 조심스럽게 쓴다. 아래 참고 자료와 어긋나는 온도나 방법은 쓰지 않는다.
+- guide와 맞게 세 값도 채운다. 같은 세탁기에 넣어도 되는지 판단하는 데 쓴다.
+  - temp: 물 온도 상한(℃, 30/40/60 등). 물세탁하면 안 되면 0
+  - course: 일반 / 약하게(울·섬세 코스) / 손세탁 / 세탁소(드라이클리닝, 물세탁 금지)
+  - color: 흰색·밝은색 / 진한색 / 섞임(무늬, 배색)
 
 id | 재질 | 라벨 표기
 """
@@ -54,6 +60,20 @@ def clean_candidates(raw: list, materials: dict) -> list:
     return candidates[:3]
 
 
+def profile(raw: dict) -> dict:
+    """같이 빨기 묶기에 쓰는 요약. 이상한 값은 '확인 필요'로 바꾼다."""
+    course = raw.get("course") if raw.get("course") in COURSES else "확인 필요"
+    color = raw.get("color") if raw.get("color") in COLORS else "모름"
+    temp = raw.get("temp")
+    if course == "세탁소" or not isinstance(temp, int) or temp <= 0:
+        temp = None
+        if course != "세탁소":
+            course = "세탁소" if raw.get("temp") == 0 else course
+    else:
+        temp = max(20, min(95, temp))
+    return {"temp": temp, "course": course, "color": color}
+
+
 def guess_material(image: bytes, log=print) -> dict:
     """사진 속 옷을 한 벌씩 구별해 재질을 추측하고 세탁법 문장을 만든다.
 
@@ -66,6 +86,7 @@ def guess_material(image: bytes, log=print) -> dict:
             {
                 "garment": "(예시) 왼쪽 회색 니트",
                 "observed": "굵게 짠 털실 질감",
+                "temp": 30, "course": "약하게", "color": "섞임",
                 "candidates": [
                     {"material": "wool", "confidence": "보통", "reason": "굵게 짠 털실 질감"},
                     {"material": "acrylic", "confidence": "보통", "reason": "울과 겉모습이 비슷함"},
@@ -77,6 +98,7 @@ def guess_material(image: bytes, log=print) -> dict:
             {
                 "garment": "(예시) 오른쪽 청바지",
                 "observed": "두꺼운 능직 데님",
+                "temp": 30, "course": "일반", "color": "진한색",
                 "candidates": [{"material": "cotton", "confidence": "높음", "reason": "데님 특유의 사선 짜임"}],
                 "guide": "뒤집어서 찬물이나 30℃ 물로 세탁기 일반 코스로 빠세요. 처음 몇 번은 물이 빠질 수 있어 따로 빠는 것이 좋습니다. "
                 "표백제는 쓰지 마세요. 뒤집은 채 그늘에 말리면 색이 덜 바랩니다. 다림질은 중간 온도로 하세요.",
@@ -109,8 +131,11 @@ def guess_material(image: bytes, log=print) -> dict:
                             "observed": {"type": "string"},
                             "candidates": {"type": "array", "items": candidate},
                             "guide": {"type": "string"},
+                            "temp": {"type": "integer"},
+                            "course": {"type": "string", "enum": COURSES},
+                            "color": {"type": "string", "enum": COLORS},
                         },
-                        "required": ["garment", "observed", "candidates", "guide"],
+                        "required": ["garment", "observed", "candidates", "guide", "temp", "course", "color"],
                     },
                 },
             },
@@ -128,6 +153,7 @@ def guess_material(image: bytes, log=print) -> dict:
             "candidates": candidates,
             "guide": guide,
             "sure": bool(candidates) and candidates[0]["confidence"] == "높음",
+            "profile": profile(raw) if candidates else {"temp": None, "course": "확인 필요", "color": "모름"},
         }
         items.append(item)
         names = ", ".join(f"{c['name']}({c['confidence']})" for c in candidates) or "알 수 없음"

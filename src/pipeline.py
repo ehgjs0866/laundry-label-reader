@@ -207,6 +207,23 @@ def write_guide(matched: list[dict], log=print) -> str:
     return plain
 
 
+COURSES = ["일반", "약하게", "손세탁", "세탁소", "확인 필요"]
+
+
+def wash_profile(matched: list[dict]) -> dict:
+    """같이 빨기 묶기에 쓰는 요약: 최고 온도와 코스. 색은 라벨로 알 수 없다."""
+    wash = next((l for l in matched if l["category"] == "wash"), None)
+    if not wash:
+        return {"temp": None, "course": "확인 필요", "color": "모름"}
+    if wash["prohibited"]:
+        return {"temp": None, "course": "세탁소", "color": "모름"}
+    if "손세탁" in wash["name"]:
+        course = "손세탁"
+    else:
+        course = "일반" if wash.get("strength") == "일반" else "약하게"
+    return {"temp": wash.get("max_temp"), "course": course, "color": "모름"}
+
+
 def analyze(image: bytes, sample: str = "tshirt", log=print) -> dict:
     mock = not gemini.has_key()
     log("[1/3] 기호 읽기")
@@ -235,4 +252,5 @@ def analyze(image: bytes, sample: str = "tshirt", log=print) -> dict:
         "unknown": unknown,
         "guide": guide,
         "warning": warning,
+        "profile": wash_profile(matched),
     }
