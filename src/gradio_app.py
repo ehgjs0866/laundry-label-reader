@@ -62,8 +62,7 @@ def material_text(name: str) -> str:
     rows = [("세탁", "wash"), ("표백", "bleach"), ("건조", "dry"), ("다림질", "iron"), ("세탁소", "professional")]
     text = [f"### {m['name']}  ({m['difficulty']})", f"라벨 표기: {', '.join(m['labels'])}", ""]
     text += [f"- **{title}**: {m[key]}" for title, key in rows]
-    text += [f"- **주의**: {' '.join(m['cautions'])}", "", f"{MATERIALS['blend_rule']} 옷 안쪽 라벨이 가장 정확한 기준입니다.", ""]
-    text.append("참고: " + ", ".join(f"[{s['title']}]({s['url']})" for s in m["sources"]))
+    text += [f"- **주의**: {' '.join(m['cautions'])}", "", f"{MATERIALS['blend_rule']} 옷 안쪽 라벨이 가장 정확한 기준입니다."]
     return "\n".join(text)
 
 
@@ -82,12 +81,12 @@ def run_cloth(image):
             yield f"오류: {done['error']}", log
             return
         result = done["result"]
-        text = [f"보이는 옷: {result['observed']}", ""] if result["observed"] else []
+        text = ["### 세탁법", result["guide"] or "세탁법을 만들지 못했습니다. 라벨 사진으로 확인해 주세요.", "", "### 추측한 재질"]
+        if result["observed"]:
+            text += [f"보이는 옷: {result['observed']}", ""]
         for c in result["candidates"]:
-            text += [f"**{c['name']}** · 확신도 {c['confidence']}: {c['reason']}", ""]
-        text.append(f"> {result['message']}")
-        if result["candidates"]:
-            text += ["", "---", material_text(result["candidates"][0]["name"])]
+            text += [f"- **{c['name']}** · 확신도 {c['confidence']}: {c['reason']}"]
+        text += ["", f"> {result['message']}"]
         if not result["sure"]:
             text += ["", "**3. 라벨 사진** 탭에서 라벨을 찍으면 더 정확합니다."]
         if result["mock"]:

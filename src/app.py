@@ -11,9 +11,13 @@ from urllib.parse import parse_qs, urlparse
 
 import gemini
 import materials
+import phone
 from pipeline import SAMPLES, analyze, load_labels
 
-HOST, PORT = "127.0.0.1", 8000
+# 휴대폰에서도 열리도록 모든 네트워크에서 받는다. --local로 실행하면 이 PC에서만 열린다.
+HOST = "127.0.0.1" if "--local" in sys.argv else "0.0.0.0"
+PORT = 8000
+PHONE = {"links": []}  # 시작할 때 채운다
 MAX_BYTES = 10 * 1024 * 1024
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
@@ -56,6 +60,10 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(200, {"mock": not gemini.has_key(), "samples": samples})
         elif path == "/api/materials":
             self.send_json(200, materials.list_materials())
+        elif path == "/api/phone":
+            # 휴대폰으로 여는 주소와 QR은 PC 화면에만 보여준다.
+            local = self.client_address[0] in ("127.0.0.1", "::1")
+            self.send_json(200, PHONE if local else {"links": []})
         elif path == "/api/labels":
             self.send_json(200, load_labels())
         elif path in {f"/symbols/{file.name}" for file in SYMBOLS.glob("*.png")}:
@@ -131,8 +139,16 @@ if __name__ == "__main__":
         server = ThreadingHTTPServer((HOST, PORT), Handler)
     except OSError:
         sys.exit(f"{PORT}번 포트를 이미 쓰고 있습니다. app.py의 PORT를 바꿔주세요.")
-    address = f"http://{HOST}:{PORT}"
-    print(f"실행 중: {address}  (종료: Ctrl+C)", flush=True)
+    address = f"http://127.0.0.1:{PORT}"
+    print(f"실행 중 (종료: Ctrl+C)\n  이 PC: {address}", flush=True)
+    if HOST != "127.0.0.1":
+        PHONE.update(phone.links(PORT))
+        for link in PHONE["links"]:
+            print(f"  휴대폰({link['via']}): {link['url']}", flush=True)
+        if not PHONE["links"]:
+            print("  휴대폰 주소를 찾지 못했습니다. 와이파이나 Tailscale 연결을 확인하세요.", flush=True)
+        else:
+            print("  PC 화면의 QR을 휴대폰 카메라로 찍으면 바로 열립니다.", flush=True)
     if "--no-browser" not in sys.argv:
         threading.Timer(0.5, webbrowser.open, [address]).start()
     try:

@@ -1,44 +1,6 @@
 {
   "note": "재질별 일반적인 관리법이다. 같은 재질도 염색, 가공, 부자재에 따라 다르므로 옷 안쪽 라벨이 우선한다.",
   "blend_rule": "여러 재질이 섞인 옷은 그중 가장 까다로운 재질의 세탁법을 따르세요.",
-  "sources": {
-    "uga": {
-      "title": "Understand Your Fibers (UGA Cooperative Extension)",
-      "url": "https://site.extension.uga.edu/textiles/textile-basics/understand-your-fibers"
-    },
-    "fabriclink": {
-      "title": "Fiber / Fabric Care (FabricLink)",
-      "url": "https://www.fabriclink.com/university/gencare.cfm"
-    },
-    "sidae": {
-      "title": "동물성·반합성 섬유 세탁법 (시대)",
-      "url": "https://www.sidae.com/article/2014111317408071655"
-    },
-    "gq": {
-      "title": "소재별 겨울 목도리 관리법 (GQ Korea)",
-      "url": "https://www.gqkorea.co.kr/2024/12/02/%ea%b9%a8%eb%81%97%ed%95%98%ea%b2%8c-%ec%98%a4%eb%9e%98-%ec%9e%85%ec%9e%90-%ec%86%8c%ec%9e%ac%eb%b3%84-%ea%b2%a8%ec%9a%b8-%eb%aa%a9%eb%8f%84%eb%a6%ac-%ea%b4%80%eb%a6%ac%eb%b2%95/"
-    },
-    "musinsa": {
-      "title": "소재별 세탁 및 관리법 (무신사)",
-      "url": "https://www.musinsa.com/cms/micro/view/13954"
-    },
-    "esquire": {
-      "title": "겨울옷 소재별 관리법 (Esquire Korea)",
-      "url": "https://www.esquirekorea.co.kr/article/1912703"
-    },
-    "allure": {
-      "title": "소재별 여름옷 관리법 (Allure Korea)",
-      "url": "https://www.allurekorea.com/?p=269881"
-    },
-    "blanc": {
-      "title": "섬유별 세탁 가이드 (블랑101)",
-      "url": "https://docs.channel.io/blanc101/ko/articles/%EB%B8%94%EB%9E%91101-%EC%84%AC%EC%9C%A0%EB%B3%84-%EC%84%B8%ED%83%81-%EA%B0%80%EC%9D%B4%EB%93%9C--226ad9fe"
-    },
-    "gh": {
-      "title": "Cleaning Guide to Fibers and Fabrics (Good Housekeeping)",
-      "url": "https://abcnews.go.com/GMA/Home/good-housekeepings-stain-rescue/story?id=3078885"
-    }
-  },
   "materials": [
     {
       "id": "cotton",
@@ -58,12 +20,6 @@
       "cautions": [
         "처음 몇 번 빨 때 조금 줄어들 수 있습니다.",
         "청바지처럼 진한 색 옷과 같이 빨면 물이 들 수 있습니다."
-      ],
-      "sources": [
-        "fabriclink",
-        "uga",
-        "allure",
-        "gq"
       ]
     },
     {
@@ -86,11 +42,6 @@
       "cautions": [
         "구김이 쉽게 생기고, 날카롭게 접힌 자국은 섬유를 약하게 만듭니다.",
         "습기에 약하니 완전히 말린 뒤 보관하세요."
-      ],
-      "sources": [
-        "fabriclink",
-        "uga",
-        "allure"
       ]
     },
     {
@@ -114,13 +65,6 @@
       "cautions": [
         "뜨거운 물, 열, 마찰에 줄어들고 펠트처럼 뭉칩니다.",
         "자주 빨기보다 입은 뒤 솔질하고 통풍시켜 관리하세요."
-      ],
-      "sources": [
-        "uga",
-        "fabriclink",
-        "gq",
-        "sidae",
-        "esquire"
       ]
     },
     {
@@ -148,11 +92,6 @@
         "울보다 약해 마찰과 높은 온도에 쉽게 상합니다.",
         "옷걸이에 걸면 늘어날 수 있어 접어서 보관하세요.",
         "다른 옷과 같이 빨면 보풀이 옮을 수 있어 따로 빠세요."
-      ],
-      "sources": [
-        "gq",
-        "sidae",
-        "esquire"
       ]
     },
     {
@@ -174,11 +113,6 @@
       "cautions": [
         "젖으면 약해집니다.",
         "염색에 따라 물이 빠질 수 있어 안 보이는 곳에 먼저 시험해 보세요."
-      ],
-      "sources": [
-        "uga",
-        "fabriclink",
-        "gq"
       ]
     },
     {
@@ -203,11 +137,6 @@
       "cautions": [
         "젖으면 약해져 늘어나거나 찢어질 수 있습니다.",
         "줄어들거나 색이 빠지기 쉽습니다."
-      ],
-      "sources": [
-        "uga",
-        "fabriclink",
-        "sidae"
       ]
     },
     {
@@ -232,10 +161,6 @@
       "professional": "물세탁으로 광택을 잃을 수 있는 제품은 드라이클리닝이 좋습니다.",
       "cautions": [
         "열에 약해 높은 온도에서 변형되기 쉽습니다."
-      ],
-      "sources": [
-        "sidae",
-        "fabriclink"
       ]
     },
     {
@@ -258,11 +183,6 @@
       "cautions": [
         "매니큐어 리무버 같은 아세톤, 일부 향수에 녹습니다.",
         "열에 매우 약합니다."
-      ],
-      "sources": [
-        "uga",
-        "fabriclink",
-        "gh"
       ]
     },
     {
@@ -286,11 +206,6 @@
       "cautions": [
         "너무 뜨거우면 녹습니다.",
         "색을 흡수하기 쉬워 흰 옷은 흰 옷끼리 빠세요."
-      ],
-      "sources": [
-        "uga",
-        "fabriclink",
-        "blanc"
       ]
     },
     {
@@ -312,11 +227,6 @@
       "cautions": [
         "다른 옷의 색을 잘 흡수하니 흰색, 연한 색은 따로 빠세요.",
         "강한 햇빛과 고온에 약합니다."
-      ],
-      "sources": [
-        "uga",
-        "fabriclink",
-        "blanc"
       ]
     },
     {
@@ -337,11 +247,6 @@
       "professional": "드라이클리닝을 자주 하면 약해집니다.",
       "cautions": [
         "정전기 때문에 보풀이 잘 생깁니다. 울과 겉모습이 비슷해 헷갈리기 쉽습니다."
-      ],
-      "sources": [
-        "uga",
-        "fabriclink",
-        "blanc"
       ]
     },
     {
@@ -367,11 +272,6 @@
       "cautions": [
         "열, 염소, 빛에 누렇게 변하거나 탄력을 잃습니다.",
         "섬유유연제는 자제하세요."
-      ],
-      "sources": [
-        "uga",
-        "fabriclink",
-        "blanc"
       ]
     },
     {
@@ -396,10 +296,6 @@
       "cautions": [
         "덜 마르면 충전재가 뭉치고 냄새가 납니다.",
         "겉감은 보통 나일론이나 폴리에스터입니다."
-      ],
-      "sources": [
-        "musinsa",
-        "esquire"
       ]
     },
     {
@@ -423,10 +319,6 @@
       "cautions": [
         "습기에 약하니 통풍이 잘되는 곳에 보관하세요.",
         "제습제는 가죽을 딱딱하게 만들 수 있습니다."
-      ],
-      "sources": [
-        "musinsa",
-        "allure"
       ]
     }
   ]

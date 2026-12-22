@@ -52,15 +52,18 @@
   .material dl { margin: 10px 0 0; display: grid; grid-template-columns: 76px 1fr; gap: 6px 10px; font-size: 15px; }
   .material dt { font-weight: bold; color: #4d656f; }
   .material dd { margin: 0; }
-  .material .src { font-size: 12px; color: #4d656f; margin: 8px 0 0; }
-  .material .src a { color: inherit; }
   .badge { display: inline-block; padding: 0 8px; border-radius: 10px; font-size: 12px; background: #e3edf0; }
   .badge.hard { background: #fbe0d8; color: #8a2b12; }
   .badge.easy { background: #dff2e3; color: #1d5e2c; }
-  .candidate { display: block; width: 100%; margin: 8px 0 0; padding: 12px; text-align: left; font-weight: normal; color: #17323d; background: #eef3f5; border: 1px solid #c9d7dc; }
-  .candidate b { font-size: 17px; }
-  .candidate span { display: block; font-size: 14px; color: #4d656f; }
+  #clothGuide { margin: 0 0 14px; font-size: 17px; line-height: 1.65; }
+  .candidate { margin: 6px 0 0; font-size: 14px; color: #4d656f; }
+  .candidate b { color: #17323d; }
   .secondary { color: #0b6680; background: #fff; border: 2px solid #0b6680; }
+  #phoneBox h2 { margin-bottom: 6px; }
+  #phoneLinks { display: flex; flex-wrap: wrap; gap: 16px; }
+  #phoneLinks figure { margin: 0; text-align: center; font-size: 14px; }
+  #phoneLinks svg { width: 168px; height: 168px; display: block; margin: 0 auto 6px; }
+  #phoneLinks code { font-size: 15px; font-weight: bold; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -68,6 +71,12 @@
 <main>
   <h1>세탁법 찾기</h1>
   <p class="notice" id="mock" hidden>API 키가 없어 mock으로 동작합니다. 사진을 실제로 읽지 않고 예시 결과를 보여줍니다. 키는 .env 파일에 넣으면 됩니다.</p>
+
+  <section id="phoneBox" hidden>
+    <h2>휴대폰으로 열기</h2>
+    <p class="tip">휴대폰 카메라로 QR을 찍거나 주소를 Chrome에 입력하세요. 이 상자는 PC에서만 보입니다.</p>
+    <div id="phoneLinks"></div>
+  </section>
 
   <nav role="tablist">
     <button role="tab" id="tab-material" aria-controls="panel-material" aria-selected="true">1. 재질로 찾기<small>재질을 알 때</small></button>
@@ -98,6 +107,8 @@
       </form>
     </section>
     <section id="clothResult" aria-live="polite" hidden>
+      <h2>세탁법</h2>
+      <p id="clothGuide"></p>
       <h2>추측한 재질</h2>
       <p class="tip" id="observed"></p>
       <div id="candidates"></div>
@@ -307,6 +318,21 @@ async function sendPhoto({ file, url, button, busyText, idleText, showErr, onRes
   }
 }
 
+// PC에서 열었을 때만 휴대폰 주소와 QR을 보여준다.
+fetch("/api/phone").then(r => r.json()).then(data => {
+  for (const link of data.links) {
+    const box = document.createElement("figure");
+    box.innerHTML = link.qr;  // 서버가 만든 QR 그림
+    const caption = document.createElement("figcaption");
+    const url = document.createElement("code");
+    url.textContent = link.url.replace("http://", "");
+    caption.append(link.via, document.createElement("br"), url);
+    box.append(caption);
+    $("phoneLinks").append(box);
+  }
+  $("phoneBox").hidden = !data.links.length;
+}).catch(() => {});
+
 // 탭
 const tabs = ["material", "cloth", "label"];
 function openTab(name) {
@@ -348,23 +374,13 @@ function materialCard(m) {
   dt.textContent = "주의";
   dd.textContent = m.cautions.join(" ");
   list.append(dt, dd);
-  const src = document.createElement("p");
-  src.className = "src";
-  src.append("참고: ");
-  m.sources.forEach((s, i) => {
-    const a = document.createElement("a");
-    a.href = s.url; a.target = "_blank"; a.rel = "noopener"; a.textContent = s.title;
-    src.append(i ? ", " : "", a);
-  });
-  card.append(summary, list, src);
+  card.append(summary, list);
   return card;
 }
 
-let materialNames = {};
 fetch("/api/materials").then(r => r.json()).then(data => {
   $("blendRule").textContent = data.blend_rule;
   for (const m of data.materials) {
-    materialNames[m.id] = m.name;
     $("materials").append(materialCard(m));
   }
 }).catch(() => { $("materials").textContent = "재질 목록을 불러오지 못했습니다."; });
@@ -382,30 +398,18 @@ $("search").addEventListener("input", () => {
   $("noMatch").hidden = shown > 0;
 });
 
-function showMaterial(id) {
-  openTab("material");
-  $("search").value = "";
-  $("search").dispatchEvent(new Event("input"));
-  const card = $("material-" + id);
-  card.open = true;
-  card.scrollIntoView({ behavior: "smooth", block: "start" });
-}
-
 // 2단계: 옷 사진으로 재질 추측
 function showCloth(data) {
   $("observed").textContent = data.observed ? "보이는 옷: " + data.observed : "";
+  $("clothGuide").textContent = data.guide || "세탁법을 만들지 못했습니다. 라벨 사진으로 확인해 주세요.";
   $("candidates").replaceChildren();
   for (const c of data.candidates) {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "candidate";
+    const p = document.createElement("p");
+    p.className = "candidate";
     const name = document.createElement("b");
     name.textContent = `${c.name} · 확신도 ${c.confidence}`;
-    const why = document.createElement("span");
-    why.textContent = `${c.reason} (눌러서 세탁법 보기)`;
-    b.append(name, why);
-    b.addEventListener("click", () => showMaterial(c.id));
-    $("candidates").append(b);
+    p.append(name, ` — ${c.reason}`);
+    $("candidates").append(p);
   }
   $("clothMessage").textContent = data.message;
   $("clothResult").hidden = false;
