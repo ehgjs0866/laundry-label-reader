@@ -32,6 +32,13 @@ PC와 휴대폰에 [Tailscale](https://tailscale.com)이 켜져 있고 같은 �
 
 내 Tailscale 기기에서만 열립니다. 끄려면 명령 창에서 `phone.bat off`를 실행하세요.
 
+## Gradio 화면으로 쓰기
+
+`gradio.bat`을 실행하면 Gradio 화면이 http://127.0.0.1:7860 에 열립니다. 카메라 촬영 화면만 Gradio이고, 분석은 위와 같은 코드가 합니다. 처음 실행할 때 `gradio` 패키지를 설치합니다.
+
+- 같은 와이파이의 휴대폰에서는 `http://PC의IP:7860`으로 열립니다. 다만 http 주소에서는 휴대폰 브라우저가 웹캠 버튼을 막으므로, 업로드 버튼을 눌러 카메라로 찍어야 합니다.
+- `gradio.bat --share`로 실행하면 `https://....gradio.live` 주소가 생겨 어디서나 웹캠 버튼까지 쓸 수 있습니다. 대신 링크를 아는 사람은 누구나 열 수 있고, 분석할 때마다 내 API 키 사용량이 나갑니다.
+
 ## 폴더 구성
 
 | 위치 | 내용 |
@@ -39,6 +46,7 @@ PC와 휴대폰에 [Tailscale](https://tailscale.com)이 켜져 있고 같은 �
 | `src/app.py` | 웹 서버 |
 | `src/pipeline.py` | 기호 읽기 → DB 대조 → 세탁법 생성, 프롬프트 |
 | `src/gemini.py` | Gemini API 호출 |
+| `src/gradio_app.py` | Gradio 화면 (카메라 촬영) |
 | `src/build_db.py` | `labels.json`으로 `labels.db` 만들기 |
 | `web/` | 화면, 앱 아이콘 |
 | `data/labels.json`, `labels.db` | 라벨 데이터와 DB |
