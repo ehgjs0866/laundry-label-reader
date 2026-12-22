@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>세탁법 찾기 디자인 후보</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:#d9dde3;font:15px/1.6 Pretendard,"Malgun Gothic",sans-serif;word-break:keep-all;color:#1d2433}
+header{max-width:1200px;margin:0 auto 18px} header h1{margin:0;font-size:22px} header p{margin:4px 0 0;color:#555}
+.row{display:flex;gap:28px;justify-content:center;flex-wrap:wrap}
+.col{text-align:center} .col h3{margin:0 0 10px;font-size:16px}
+.phone{width:360px;height:740px;border-radius:32px;overflow:hidden;position:relative;text-align:left;box-shadow:0 10px 30px rgba(0,0,0,.18);display:flex;flex-direction:column}
+.top{padding:22px 18px 12px} .top h1{margin:0;font-size:22px}
+.body{flex:1;overflow:hidden;padding:0 14px}
+.card{background:#fff;padding:16px;margin-bottom:12px}
+.card h2{margin:0 0 8px;font-size:17px} .card p{margin:8px 0 0}
+.meta{font-size:13px;opacity:.75}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips span{font-size:13px;padding:3px 10px}
+.shoot{text-align:center;font-weight:700;font-size:18px;padding:20px}.shoot small{display:block;font-weight:400;font-size:13px;margin-top:4px;text-decoration:underline}
+.tabbar{display:flex;justify-content:space-around;padding:8px 0 14px;font-size:12px;text-align:center;line-height:1.3}
+.tabbar span{padding:6px 14px}
+.seg{display:flex;gap:6px;margin-top:12px}.seg span{flex:1;text-align:center;padding:10px 0;font-weight:700}
+
+/* A 클린 앱 */
+.a{background:#f5f7fa}.a .card{border-radius:14px;box-shadow:0 1px 3px rgba(20,30,50,.08)}
+.a .shoot{background:#2f6fed;color:#fff}.a .chips span{background:#eef3fe;color:#2f6fed;border-radius:6px}
+.a .tabbar{background:#fff;border-top:1px solid #e3e7ee;color:#8a93a3}.a .tabbar .on{color:#2f6fed;font-weight:700}
+
+/* B 따뜻한 세탁소 */
+.b{background:#fbf7f0}.b .top h1{color:#264653}.b .card{border-radius:22px;border:1px solid #efe6d8}
+.b .shoot{background:#2a9d8f;color:#fff;border-radius:22px}.b .chips span{background:#fdebd9;color:#9a5313;border-radius:20px}
+.b h2{color:#264653}.b .tabbar{background:#fff;border-top:1px solid #efe6d8;color:#8d8676}.b .tabbar .on{background:#e3f3f1;color:#2a9d8f;border-radius:18px;font-weight:700}
+
+/* C 대비 강한 카드 */
+.c{background:#eef1f6}.c .top{background:#14213d;color:#fff;padding-bottom:16px;margin-bottom:12px}
+.c .seg span{background:#24345c;color:#cfd6e6;border-radius:8px}.c .seg .on{background:#fca311;color:#14213d}
+.c .card{border-radius:8px;border-left:5px solid #fca311}.c .card p{font-size:17px}
+.c .shoot{background:#14213d;color:#fff;border-left:0}.c .chips span{background:#14213d;color:#fff;border-radius:4px;font-size:14px}
+</style></head><body>
+<header><h1>세탁법 찾기 — 디자인 후보</h1><p>같은 화면(옷 사진 결과)을 세 가지 방향으로 그려본 것. 실제 적용 전 고르기용.</p></header>
+<div class="row">
+<div class="col"><h3>A. 클린 앱</h3>
+<div class="phone a">
+  <div class="top"><h1>세탁법 찾기</h1></div>
+  <div class="body">
+    <div class="card shoot">📷 옷 찍기<small>앨범에서 고르기</small></div>
+    <div class="card">
+      <h2>1. 왼쪽 회색 니트</h2>
+      <div class="chips"><span>🌡 30℃ 울 코스</span><span>🧴 표백 금지</span><span>☀️ 뉘어서 그늘 건조</span><span>♨️ 천 덧대고 저온</span></div>
+      <p>미지근한 물에 중성세제를 풀어 눌러 빨거나 울 코스를 쓰세요. 물기는 비틀지 말고 수건으로 눌러 빼세요.</p>
+      <p class="meta">추측한 재질: <b>울</b> (보통), <b>아크릴</b> (보통)</p>
+    </div>
+    <div class="card">
+      <h2>2. 오른쪽 청바지</h2>
+      <div class="chips"><span>🌡 30℃ 일반</span><span>🧴 표백 금지</span><span>☀️ 뒤집어 그늘</span></div>
+      <p>뒤집어서 세탁기 일반 코스로 빠세요. 처음 몇 번은 따로 빠세요.</p>
+      <p class="meta">추측한 재질: <b>면</b> (높음)</p>
+    </div>
+  </div>
+  <nav class="tabbar"><span>🔍<br>재질</span><span class="on">👕<br>옷 사진</span><span>🏷️<br>라벨</span></nav>
+</div></div>
+<div class="col"><h3>B. 따뜻한 세탁소</h3>
+<div class="phone b">
+  <div class="top"><h1>세탁법 찾기</h1></div>
+  <div class="body">
+    <div class="card shoot">📷 옷 찍기<small>앨범에서 고르기</small></div>
+    <div class="card">
+      <h2>1. 왼쪽 회색 니트</h2>
+      <div class="chips"><span>🌡 30℃ 울 코스</span><span>🧴 표백 금지</span><span>☀️ 뉘어서 그늘 건조</span><span>♨️ 천 덧대고 저온</span></div>
+      <p>미지근한 물에 중성세제를 풀어 눌러 빨거나 울 코스를 쓰세요. 물기는 비틀지 말고 수건으로 눌러 빼세요.</p>
+      <p class="meta">추측한 재질: <b>울</b> (보통), <b>아크릴</b> (보통)</p>
+    </div>
+    <div class="card">
+      <h2>2. 오른쪽 청바지</h2>
+      <div class="chips"><span>🌡 30℃ 일반</span><span>🧴 표백 금지</span><span>☀️ 뒤집어 그늘</span></div>
+      <p>뒤집어서 세탁기 일반 코스로 빠세요. 처음 몇 번은 따로 빠세요.</p>
+      <p class="meta">추측한 재질: <b>면</b> (높음)</p>
+    </div>
+  </div>
+  <nav class="tabbar"><span>🔍<br>재질</span><span class="on">👕<br>옷 사진</span><span>🏷️<br>라벨</span></nav>
+</div></div>
+<div class="col"><h3>C. 대비 강한 카드</h3>
+<div class="phone c">
+  <div class="top"><h1>세탁법 찾기</h1><div class="seg"><span>재질</span><span class="on">옷 사진</span><span>라벨 사진</span></div></div>
+  <div class="body">
+    <div class="card shoot">📷 옷 찍기<small>앨범에서 고르기</small></div>
+    <div class="card">
+      <h2>1. 왼쪽 회색 니트</h2>
+      <div class="chips"><span>🌡 30℃ 울 코스</span><span>🧴 표백 금지</span><span>☀️ 뉘어서 그늘 건조</span><span>♨️ 천 덧대고 저온</span></div>
+      <p>미지근한 물에 중성세제를 풀어 눌러 빨거나 울 코스를 쓰세요. 물기는 비틀지 말고 수건으로 눌러 빼세요.</p>
+      <p class="meta">추측한 재질: <b>울</b> (보통), <b>아크릴</b> (보통)</p>
+    </div>
+    <div class="card">
+      <h2>2. 오른쪽 청바지</h2>
+      <div class="chips"><span>🌡 30℃ 일반</span><span>🧴 표백 금지</span><span>☀️ 뒤집어 그늘</span></div>
+      <p>뒤집어서 세탁기 일반 코스로 빠세요. 처음 몇 번은 따로 빠세요.</p>
+      <p class="meta">추측한 재질: <b>면</b> (높음)</p>
+    </div>
+  </div>
+  
+</div></div>
+</div></body></html>

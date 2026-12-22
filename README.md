@@ -61,6 +61,7 @@ macOS나 Linux에서는 `.env.example`을 `.env`로 복사하고 `python3 src/ap
 | `data/labels.json`, `labels.db` | 라벨 데이터와 DB |
 | `data/symbols/`, `symbols_all.png` | 기호 이미지. 파일 이름이 KS 번호 |
 | `docs/roadmap.md` | 고도화 방향과 단계별 구현 방법 |
+| `docs/next-steps.md`, `design-preview.html` | 다음 작업(기능 확장 후보, 디자인 후보) |
 | `test_photos/` | 인식 테스트용 정답 |
 | `logs/` | 최근 실행 로그와 테스트 결과 (자동 생성) |
 
